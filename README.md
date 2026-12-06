@@ -151,9 +151,7 @@ Each proof sheet names the models behind that task.
 
 ## Known limits
 
-- Difficulty is the task's size, counted by plain code (2 easy, 7 medium, 3 hard). Top models still solve most tasks:
-  Claude Sonnet 5.5 and Claude Opus 5.5 each solved 11 of the 12 from the text alone.
-- In several tasks both answers come from the same AI company, so they may share a blind spot.
-- Students answer without running code. A full coding agent would probably do better.
-- One answer was corrected by hand after an independent check found a mistake. Its proof sheet says so.
-- Making new tasks needs AI keys. The finished tasks can be checked without any.
+- **Top models solve most tasks.** Claude Sonnet 5.5 and Claude Opus 5.5 each solved 11 of the 12 from the text alone. The tasks are sound, but they do not yet separate the strongest models.
+- **One AI company per task.** The two answers of a task usually come from the same company, and so do the outside students, so a blind spot they share could go unnoticed.
+
+The full list, including every manual step, is in [TECHNICAL.md](TECHNICAL.md), section 8.
