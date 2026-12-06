@@ -1,0 +1,143 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..ba84ec3 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2196,6 +2196,41 @@ class CommandCollection(Group):
+         return sorted(rv)
+ 
+ 
++def _redact_secret_error(
++    error: BadParameter, raw: t.Any, many: bool
++) -> BadParameter:
++    """Replace every textual occurrence of a secret option's raw input in the
++    message of ``error`` with ``****`` and return the same error object.
++
++    ``raw`` is the unconverted value given to the option. Strings are used
++    as they are, other values through :func:`str`. When ``many`` is true
++    (``multiple`` or ``nargs`` other than 1), ``raw`` is walked recursively
++    and each item string is replaced on its own, longest first. Empty
++    strings are skipped. :exc:`MissingParameter` is returned untouched.
++    """
++    if isinstance(error, MissingParameter) or raw is UNSET or raw is None:
++        return error
++
++    pieces: list[str] = []
++    pending: list[t.Any] = [raw]
++
++    while pending:
++        item = pending.pop()
++
++        if many and isinstance(item, (list, tuple)):
++            pending.extend(item)
++        elif item is not UNSET and item is not None:
++            pieces.append(item if isinstance(item, str) else str(item))
++
++    text = str(error.message)
++
++    for piece in sorted({p for p in pieces if p}, key=len, reverse=True):
++        text = text.replace(piece, "****")
++
++    error.message = text
++    return error
++
++
+ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:
+     """Check if the value is iterable but not a string. Raises a type
+     error, or return an iterator over the value.
+@@ -2932,6 +2967,10 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param secret: treat the value as a credential. The default is never
++        shown in help, the raw value is replaced by ``****`` in
++        :exc:`BadParameter` messages, and :meth:`to_info_dict` reports no
++        default.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
+     .. versionchanged:: 8.4.0
+@@ -2979,6 +3018,7 @@ class Option(Parameter):
+     show_default: bool | str | None
+     show_choices: bool
+     show_envvar: bool
++    secret: bool
+ 
+     def __init__(
+         self,
+@@ -2999,6 +3039,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        secret: bool = False,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3094,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.secret = secret
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+@@ -3217,6 +3259,10 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++
++        if self.secret:
++            info_dict.update(default=None, secret=True)
++
+         return info_dict
+ 
+     def get_default(
+@@ -3461,6 +3507,9 @@ class Option(Parameter):
+         elif ctx.show_default is not None:
+             show_default = ctx.show_default
+ 
++        if self.secret:
++            show_default = show_default_is_str = False
++
+         if show_default_is_str or (
+             show_default and (default_value not in (None, UNSET))
+         ):
+@@ -3681,18 +3730,31 @@ class Option(Parameter):
+         return value, source
+ 
+     def process_value(self, ctx: Context, value: t.Any) -> t.Any:
+-        # process_value has to be overridden on Options in order to capture
+-        # `value == UNSET` cases before `type_cast_value()` gets called.
+-        if self.is_flag and not self.required and self.is_bool_flag and value is UNSET:
+-            value = False
++        raw = value
+ 
+-            if self.callback is not None:
+-                value = self.callback(ctx, self, value)
++        try:
++            # process_value has to be overridden on Options in order to capture
++            # `value == UNSET` cases before `type_cast_value()` gets called.
++            if (
++                self.is_flag
++                and not self.required
++                and self.is_bool_flag
++                and value is UNSET
++            ):
++                value = False
+ 
+-            return value
++                if self.callback is not None:
++                    value = self.callback(ctx, self, value)
++
++                return value
++
++            # in the normal case, rely on Parameter.process_value
++            return super().process_value(ctx, value)
++        except BadParameter as e:
++            if self.secret:
++                _redact_secret_error(e, raw, self.multiple or self.nargs != 1)
+ 
+-        # in the normal case, rely on Parameter.process_value
+-        return super().process_value(ctx, value)
++            raise
+ 
+ 
+ class Argument(Parameter):

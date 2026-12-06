@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "record-prompts-and-answers-on-the",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "7f02e5a5f2e9ed56c139db904de6f37a5eba2f084808d9886c71bafe4cab3453",
+  "instruction.md": "7955e05ba474792257fa5387583193e62d37fbb4a08a84b6b8034d6e70b0a20c"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 1
+}

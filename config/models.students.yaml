@@ -1,0 +1,12 @@
+# The Fairness Check's student: Claude Sonnet 5.5 through the Anthropic key. No free or weak models (Gayu, 4 Dec).
+# The 4 Dec results also used a free model; that version is archive/models.students-with-nemotron.yaml (replay only).
+# Every other agent is "manual" (no API cost), so this file can only spend money on the Sonnet student.
+# Use with:  evobench --models config/models.students.yaml --target config/target.click-8.5.1.yaml fairness <task>
+
+default:
+  provider: manual
+  model: claude-opus-5-5-via-claude-code
+
+fairness_students:              # two strong students (Gayu, 6 Dec): both solve = easy, one = medium, none = hard
+  - { provider: claude, model: claude-sonnet-5-5 }
+  - { provider: claude, model: claude-opus-5-5 }

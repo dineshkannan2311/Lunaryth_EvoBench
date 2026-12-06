@@ -1,0 +1,30 @@
+# Re-checks EvoBench on every push and pull request: code style, the factory's unit tests, the seal of every task
+# (no task file changed since it was packed) and `harbor lint` on every task. No AI, no keys, no Docker needed.
+# Harbor's nop/oracle runs need Docker: run them locally with `python scripts/harbor_all.py` (README).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Code style (ruff)
+        run: python -m ruff check .
+      - name: Unit tests
+        run: python -m pytest -q tests
+      - name: Seal of every task (no file changed since packing)
+        run: python -m evobench.cli verify tasks
+      - name: harbor lint on every task
+        run: |
+          for t in tasks/*/; do
+            harbor lint --select ALL "$t" || exit 1
+          done

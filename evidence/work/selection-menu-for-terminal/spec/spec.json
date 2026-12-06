@@ -1,0 +1,129 @@
+{
+ "idea_id": "user-2",
+ "idea": {
+  "title": "Selection menu for terminal",
+  "problem": "When presenting a list of choices to the user, there is no built-in interactive selection menu. Users must implement their own using `click.prompt` or `click.confirm`, which is cumbersome for long lists.",
+  "behaviour": "Add a function `click.selection` that displays a numbered list of choices and prompts the user to pick one by number. It accepts `choices` (list of strings), `prompt` (text), `default` (index or value), `show_choices` (bool), and `err` (bool). It returns the chosen string. If the user enters an invalid number, it re-prompts with \"Please enter a number between 1 and {len}.\" On interrupt, it raises `click.Abort`. It uses `click.echo` for output and `click.prompt` for input, respecting color settings.",
+  "kind": "interaction",
+  "area": "terminal_ui",
+  "modules": [
+   "click.termui"
+  ],
+  "new_names": [
+   "click.selection"
+  ],
+  "gap": "gap (terminal_ui): Add a function to display a selection menu from a list of choices."
+ },
+ "score": {
+  "id": "user-2",
+  "persona": "user",
+  "idea": {
+   "title": "Selection menu for terminal",
+   "problem": "When presenting a list of choices to the user, there is no built-in interactive selection menu. Users must implement their own using `click.prompt` or `click.confirm`, which is cumbersome for long lists.",
+   "behaviour": "Add a function `click.selection` that displays a numbered list of choices and prompts the user to pick one by number. It accepts `choices` (list of strings), `prompt` (text), `default` (index or value), `show_choices` (bool), and `err` (bool). It returns the chosen string. If the user enters an invalid number, it re-prompts with \"Please enter a number between 1 and {len}.\" On interrupt, it raises `click.Abort`. It uses `click.echo` for output and `click.prompt` for input, respecting color settings.",
+   "kind": "interaction",
+   "area": "terminal_ui",
+   "modules": [
+    "click.termui"
+   ],
+   "new_names": [
+    "click.selection"
+   ],
+   "gap": "gap (terminal_ui): Add a function to display a selection menu from a list of choices."
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0670"
+  ],
+  "competitor": "",
+  "tests_guarding": 72,
+  "lines_touched": 1024,
+  "difficulty": "medium",
+  "gap_backed": true,
+  "score": 4.0,
+  "reasons": [
+   "+3 answers an evidenced gap",
+   "+1 medium"
+  ]
+ },
+ "slug": "selection-menu-for-terminal",
+ "spec": {
+  "title": "Selection menu for the terminal",
+  "summary": "Add `click.selection()`, which shows a numbered list of choices, asks the user to type a number, and returns the chosen string. Wrong input shows an error and asks again.",
+  "new_names": [
+   "click.selection"
+  ],
+  "requirements": [
+   "Signature: `click.selection(choices, prompt='Select an option', default=None, show_choices=True, err=False)`. It returns the chosen item of `choices` (a sequence of strings).",
+   "An empty `choices` raises `ValueError`. A `default` that is not `None`, not an int from 1 to `len(choices)` and not one of the choices raises `ValueError`. Both happen before anything is shown.",
+   "When `show_choices` is true, each choice is printed once, before the first prompt, on its own line as `<number>. <choice>`, numbered from 1. It is not printed again when the prompt repeats.",
+   "The prompt line is the `prompt` text, then ` [<default>]` when a default is given (the default as passed: a number or a string), then `: `.",
+   "Input is read the same way as `click.prompt` reads visible input, so `CliRunner` input works and the typed text appears after the prompt in the captured output. Spaces around the input are ignored.",
+   "A number from 1 to `len(choices)` selects that choice. Empty input selects the default when one is given.",
+   "Any other input (empty input without a default, text that is not a whole number, or a number out of range) prints `Error: Please enter a number between 1 and <n>.` (n = number of choices) and asks again.",
+   "With `err=True`, the list, the prompt and the error lines go to stderr instead of stdout.",
+   "Ctrl+C or end of input raises `click.Abort`, as `click.prompt` does.",
+   "Existing functions behave exactly as before."
+  ],
+  "examples": [
+   {
+    "description": "Enter selects the default",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    fruit = click.selection(['apple', 'banana', 'cherry'], prompt='Pick a fruit', default=2)\n    click.echo(f'You selected: {fruit}')\n\nprint(CliRunner().invoke(cli, input='\\n').output, end='')",
+    "expected": "1. apple\n2. banana\n3. cherry\nPick a fruit [2]: \nYou selected: banana"
+   },
+   {
+    "description": "A number out of range, then a valid number",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    color = click.selection(['red', 'green', 'blue'], prompt='Choose a color')\n    click.echo(f'You selected: {color}')\n\nprint(CliRunner().invoke(cli, input='4\\n2\\n').output, end='')",
+    "expected": "1. red\n2. green\n3. blue\nChoose a color: 4\nError: Please enter a number between 1 and 3.\nChoose a color: 2\nYou selected: green"
+   },
+   {
+    "description": "A string default, choices hidden",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    pet = click.selection(['dog', 'cat'], prompt='Pet', default='cat', show_choices=False)\n    click.echo(f'You selected: {pet}')\n\nprint(CliRunner().invoke(cli, input='x\\n\\n').output, end='')",
+    "expected": "Pet [cat]: x\nError: Please enter a number between 1 and 2.\nPet [cat]: \nYou selected: cat"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [
+     "requirement 3 must be one testable statement (20 to 500 characters)"
+    ],
+    "cached": false,
+    "input_tokens": 3507,
+    "output_tokens": 1413
+   },
+   {
+    "number": 2,
+    "problems": [
+     "give 4 to 15 numbered requirements, got 20"
+    ],
+    "cached": false,
+    "input_tokens": 3545,
+    "output_tokens": 1523
+   },
+   {
+    "number": 3,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 3542,
+    "output_tokens": 1295
+   }
+  ]
+ },
+ "review": {
+  "by": "human review against click source, 2 Dec 2026",
+  "changes": [
+   "expected outputs were missing the typed text after the prompt (CliRunner shows it, verified)",
+   "rule 'uses click.prompt' contradicted rule 'empty input without default prints an error' (click.prompt asks again silently): now behaviour only, not implementation",
+   "error line now has click's usual 'Error: ' prefix; the list is not repeated on re-prompt (was unclear)"
+  ]
+ }
+}

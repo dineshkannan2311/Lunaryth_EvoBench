@@ -1,0 +1,113 @@
+{
+ "idea_id": "user-1",
+ "idea": {
+  "title": "IP address parameter type",
+  "problem": "Users often need to accept IP addresses as command-line arguments, but there is no built-in type to validate and convert them. They must write custom validation or use external libraries.",
+  "behaviour": "Add a new parameter type `click.IPAddress` that validates and converts a string into an `ipaddress.IPv4Address` or `ipaddress.IPv6Address` object. The type accepts an optional `version` parameter (4, 6, or None for both). Invalid input raises `click.BadParameter` with a message like \"'{value}' is not a valid IPv{version} address.\" Shell completion returns no suggestions. The metavar is \"IP\" or \"IPv4\"/\"IPv6\" depending on version.",
+  "kind": "value-type",
+  "area": "parameter_types",
+  "modules": [
+   "click.types"
+  ],
+  "new_names": [
+   "click.IPAddress"
+  ],
+  "gap": "gap (parameter_types): Provide a parameter type for IP addresses with validation."
+ },
+ "score": {
+  "id": "user-1",
+  "persona": "user",
+  "idea": {
+   "title": "IP address parameter type",
+   "problem": "Users often need to accept IP addresses as command-line arguments, but there is no built-in type to validate and convert them. They must write custom validation or use external libraries.",
+   "behaviour": "Add a new parameter type `click.IPAddress` that validates and converts a string into an `ipaddress.IPv4Address` or `ipaddress.IPv6Address` object. The type accepts an optional `version` parameter (4, 6, or None for both). Invalid input raises `click.BadParameter` with a message like \"'{value}' is not a valid IPv{version} address.\" Shell completion returns no suggestions. The metavar is \"IP\" or \"IPv4\"/\"IPv6\" depending on version.",
+   "kind": "value-type",
+   "area": "parameter_types",
+   "modules": [
+    "click.types"
+   ],
+   "new_names": [
+    "click.IPAddress"
+   ],
+   "gap": "gap (parameter_types): Provide a parameter type for IP addresses with validation."
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [],
+  "competitor": "",
+  "tests_guarding": 458,
+  "lines_touched": 1408,
+  "difficulty": "easy",
+  "gap_backed": true,
+  "score": 3.0,
+  "reasons": [
+   "+3 answers an evidenced gap"
+  ]
+ },
+ "slug": "ip-address-parameter-type",
+ "spec": {
+  "title": "IP address parameter type",
+  "summary": "Add a parameter type `click.IPAddress` that turns a command-line string into an `ipaddress.IPv4Address` or `ipaddress.IPv6Address` object, optionally limited to one IP version. Invalid input gives click's usual \"Invalid value\" error.",
+  "new_names": [
+   "click.IPAddress"
+  ],
+  "requirements": [
+   "`click.IPAddress` is a subclass of `click.ParamType` and is available as `click.IPAddress`.",
+   "`click.IPAddress(version=None)` takes one optional argument `version`: `None`, `4` or `6`. Any other value raises `ValueError` when the type is created.",
+   "With `version=None`, a valid IPv4 string converts to an `ipaddress.IPv4Address` and a valid IPv6 string converts to an `ipaddress.IPv6Address`.",
+   "With `version=4`, only a valid IPv4 string is accepted (result: `ipaddress.IPv4Address`); with `version=6`, only a valid IPv6 string is accepted (result: `ipaddress.IPv6Address`). Everything else fails, including a valid address of the other version.",
+   "An `ipaddress.IPv4Address` or `ipaddress.IPv6Address` object given as the value (for example as a default) is returned unchanged when its version is allowed, and fails otherwise.",
+   "A failure uses the type's normal fail path (`click.BadParameter`), so the command exits with code 2. The message is `'<value>' is not a valid IP address.` for `version=None`, `'<value>' is not a valid IPv4 address.` for 4 and `'<value>' is not a valid IPv6 address.` for 6, where `<value>` is `str()` of the given value.",
+   "The type's `name` is `ip`, `ipv4` or `ipv6` (for `version` None, 4, 6), so help shows the metavar `IP`, `IPV4` or `IPV6`.",
+   "`to_info_dict()` returns a dict with `param_type` equal to `IPAddress`, `name` as above, and `version` equal to the `version` argument.",
+   "Existing types and commands behave exactly as before."
+  ],
+  "examples": [
+   {
+    "description": "Both IP versions are accepted by default",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--ip', type=click.IPAddress(), required=True)\ndef cli(ip):\n    click.echo(f'{type(ip).__name__} {ip}')\n\nrunner = CliRunner()\nprint(runner.invoke(cli, ['--ip', '192.168.1.1']).output, end='')\nprint(runner.invoke(cli, ['--ip', '::1']).output, end='')",
+    "expected": "IPv4Address 192.168.1.1\nIPv6Address ::1"
+   },
+   {
+    "description": "version=4 rejects an IPv6 address",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--ip', type=click.IPAddress(version=4))\ndef cli(ip):\n    pass\n\nresult = CliRunner().invoke(cli, ['--ip', '::1'])\nprint(result.exit_code)\nprint(result.output, end='')",
+    "expected": "2\nUsage: cli [OPTIONS]\nTry 'cli --help' for help.\n\nError: Invalid value for '--ip': '::1' is not a valid IPv4 address."
+   },
+   {
+    "description": "An invalid string, and the metavar in help",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--ip', type=click.IPAddress(version=4), help='An IPv4 address.')\ndef cli(ip):\n    pass\n\nrunner = CliRunner()\nprint(runner.invoke(cli, ['--ip', 'not-an-ip']).output.splitlines()[-1])\nprint(runner.invoke(cli, ['--help']).output, end='')",
+    "expected": "Error: Invalid value for '--ip': 'not-an-ip' is not a valid IPv4 address.\nUsage: cli [OPTIONS]\n\nOptions:\n  --ip IPV4  An IPv4 address.\n  --help     Show this message and exit."
+   },
+   {
+    "description": "Info dict",
+    "code": "import click\nprint(click.IPAddress(version=6).to_info_dict())",
+    "expected": "{'param_type': 'IPAddress', 'name': 'ipv6', 'version': 6}"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 2769,
+    "output_tokens": 1576
+   }
+  ]
+ },
+ "review": {
+  "by": "human review against click source, 2 Dec 2026",
+  "changes": [
+   "error example: CliRunner output also has the Usage and Try lines (verified); old example showed only Error",
+   "to_info_dict: click uses the key param_type, not type (verified on click.INT)",
+   "metavar: click upper-cases the type name, so IPV4, not IPv4",
+   "message rule rewritten: the old rule built 'IPv{version}', which gives 'IPv address' for version None"
+  ]
+ }
+}

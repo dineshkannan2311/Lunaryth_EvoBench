@@ -1,0 +1,15 @@
+# This is the unreleased main branch (8.6.0.dev): use it for learning/testing only.
+# Real tasks must start from a stable release (see config/target.yaml, click 8.5.1).
+# Use with:  evobench --target config/target.click-main.yaml scan --no-coverage
+
+name: click
+repository: pallets/click
+repository_url: https://github.com/pallets/click
+base_tag: "8.6.0.dev"
+base_commit: 08b803cf32ceb2ae6a772c62d5da42757a897d44
+license: BSD-3-Clause
+language: python
+python_image: "python:3.12"
+test_dir: tests
+feature_test_file: test_task_feature.py
+install: pip install --no-cache-dir pytest==8.4.1 && pip install --no-cache-dir -e /app

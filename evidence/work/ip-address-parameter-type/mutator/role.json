@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "ip-address-parameter-type",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "f354e45165d72408507252155f41835c18d531093fa2f3a9d00345c6e494fad8",
+  "instruction.md": "f92323fd1a248b69647a08265748015095a8a4a012b8c7f07a31124baae36375",
+  "answer key": "ef4c7ddd48772e9595d1d62eb45b50b17a6e04463a598d053bec5f45fac41f7b"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

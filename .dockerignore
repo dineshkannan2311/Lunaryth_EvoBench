@@ -1,0 +1,18 @@
+# Never put keys, caches or private notes into the image.
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+.cache/
+runs/
+jobs/
+archive/
+CLAUDE.md
+tasks-*/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.git/
+.claude/settings.local.json

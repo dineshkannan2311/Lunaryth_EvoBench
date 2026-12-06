@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root { --bg: #f7f8f8; --card: #fff; --ink: #1c2526; --dim: #5d6b6d; --line: #d5dcdc; --me: #0f766e; --warn: #b45309;
+  --feature: #257de0; --code: #f47230; --idea: #00b894 }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141a1b; --card: #1d2526; --ink: #e6ecec; --dim: #9aa9ab; --line: #334042; --me: #2dd4bf; --warn: #fbbf24;
+    --feature: #338ced; --code: #e76624; --idea: #00a888 }
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif }
+header { padding: 16px 20px; border-bottom: 1px solid var(--line) }
+h1 { font-size: 20px; margin: 0 }
+header p { margin: 2px 0 0; color: var(--dim) }
+main { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 20px; padding: 16px 20px }
+input { width: 100%; padding: 10px; font: inherit; background: var(--card); color: inherit;
+        border: 1px solid var(--line); border-radius: 6px }
+#list { max-height: 78vh; overflow: auto; margin-top: 8px }
+button { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0;
+         border-bottom: 1px solid var(--line); padding: 7px 4px; cursor: pointer; overflow-wrap: anywhere }
+button:hover, button:focus-visible { color: var(--me) }
+small { color: var(--dim); display: block; overflow-wrap: anywhere }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.1fr) 24px minmax(0, 1fr); gap: 8px;
+       align-items: center; margin-bottom: 16px }
+.arrow { color: var(--dim); text-align: center; font-size: 20px }
+.col { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+       max-height: 320px; overflow: auto; margin-bottom: 16px }
+.row .col { margin: 0 }
+.me { border: 2px solid var(--me); padding: 14px }
+.me b { font-size: 17px; overflow-wrap: anywhere }
+h2 { font-size: 14px; margin: 0 0 4px; color: var(--dim) }
+.warn h2 { color: var(--warn) }
+#map { overflow-x: auto; margin-bottom: 16px }
+#map svg { width: 100%; min-width: 760px; display: block; font: 13px system-ui, sans-serif }
+#map text { fill: var(--ink) } #map .head { font-weight: 600 } #map .note { fill: var(--dim); font-size: 12px }
+#map rect.box { fill: var(--card); stroke: var(--line) } #map g.sel rect.box { stroke: var(--me); stroke-width: 2.5 }
+#map g[role=button] { cursor: pointer } #map g[role=button]:focus-visible rect.box { stroke: var(--me); stroke-width: 2.5 }
+#map path { fill: none; stroke-width: 2; opacity: .75 } #map path.off { opacity: .15 }
+.feature { fill: var(--feature); stroke: var(--feature) } .code { fill: var(--code); stroke: var(--code) }
+.idea { fill: var(--idea); stroke: var(--idea) } #map path.feature, #map path.code, #map path.idea { fill: none }
+@media (max-width: 800px) {
+  main, .row { grid-template-columns: minmax(0, 1fr) }
+  .arrow { transform: rotate(90deg) }
+  #list { max-height: 35vh }
+}
+</style>
+</head>
+<body>
+<header><h1>__TITLE__</h1><p id="sum"></p></header>
+<main>
+  <section>
+    <input id="q" type="search" aria-label="Search code or features" placeholder="Search code or a feature">
+    <div id="list"></div>
+  </section>
+  <section><div id="map"></div><div id="view"></div></section>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $ = id => document.getElementById(id);
+const D = JSON.parse($("data").textContent), N = D.nodes;
+const short = id => id.split(":").pop();
+
+function el(tag, cls, ...kids) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...kids);
+  return e;
+}
+function link(id, text, note) {
+  const b = el("button", "", text || short(id), el("small", "", note || N[id].path + ":" + N[id].line));
+  b.onclick = () => show(id, true);
+  return b;
+}
+function box(title, ids, cls, note) {
+  const c = el("div", "col " + (cls || ""), el("h2", "", title + " (" + ids.length + ")"));
+  c.append(...(ids.length ? ids.map(i => link(i, "", note && note(i))) : ["none"]));
+  return c;
+}
+function show(id, clicked) {
+  const n = N[id], view = $("view");
+  const me = el("div", "col me", el("b", "", short(id)),
+    el("small", "", n.kind + " in " + n.path + ", line " + n.line),
+    el("small", "", n.tests ? n.tests + " existing tests run it" : "no test measured for it"));
+  if (D.risk[id]) me.append(el("small", "", "Risk of a change: " + D.risk[id]));
+  const known = (a, b) => i => N[i].path + ":" + N[i].line + (seen.has(a(i) + ">" + b(i)) ? ", seen in a test" : "");
+  draw(id);
+  view.replaceChildren(
+    el("div", "row", box("Used by", n.in, "", known(i => i, () => id)), el("div", "arrow", "→"), me,
+      el("div", "arrow", "→"), box("Uses", n.out, "", known(() => id, i => i))),
+    box("What else can break if this changes", n.impact, "warn"));
+  const feats = D.features.filter(f => f.places.some(p => p.node === id));
+  if (feats.length) {
+    const c = el("div", "col", el("h2", "", "Features this code does (" + feats.length + ")"));
+    feats.forEach(f => c.append(el("p", "", f.statement)));
+    view.append(c);
+  }
+  if (clicked && matchMedia("(max-width: 800px)").matches) view.scrollIntoView();
+}
+// ---------- the drawn map: features (left), code (middle), new ideas (right)
+const seen = new Set(D.seen), SMALL = 60;
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function wrap(text, width) {            // at most two lines
+  const out = [""];
+  for (const w of text.split(" ")) {
+    if (out[out.length - 1] && (out[out.length - 1] + " " + w).length > width) out.push("");
+    out[out.length - 1] += (out[out.length - 1] ? " " : "") + w;
+  }
+  if (out.length > 2) out[1] = out[1].slice(0, width - 1) + "…";
+  return out.slice(0, 2).map(t => t.length > width + 2 ? t.slice(0, width) + "…" : t);
+}
+function mapSvg(id) {
+  const all = Object.keys(N).length + D.features.length + D.ideas.length <= SMALL;
+  const code = all ? Object.keys(N).sort((a, b) => N[a].path.localeCompare(N[b].path) || N[a].line - N[b].line)
+    : [...new Set([...N[id].in.slice(0, 6), id, ...N[id].out.slice(0, 6)])];
+  const at = new Map(code.map((c, i) => [c, i]));
+  const near = (ids, wide) => ids.filter(i => wide ? at.has(i) : i === id);
+  const left = D.features.map(f => ({ text: f.statement, to: near(f.places.map(p => p.node), all).slice(0, 1) }))
+    .filter(f => f.to.length).sort((a, b) => at.get(a.to[0]) - at.get(b.to[0])).slice(0, all ? SMALL : 10);
+  const right = D.ideas.map(f => ({ text: f.text, to: near(f.near, true).slice(0, 1) }))
+    .filter(f => f.to.length).sort((a, b) => at.get(a.to[0]) - at.get(b.to[0])).slice(0, all ? SMALL : 10);
+  const H = 44, GAP = 10, TOP = 34, rows = Math.max(left.length, code.length, right.length);
+  const height = TOP + rows * (H + GAP), start = n => TOP + (rows - n) * (H + GAP) / 2;
+  const X = { feature: [0, 310], code: [410, 170], idea: [700, 300] };
+  const y = (n, i) => start(n) + i * (H + GAP), mid = (n, i) => y(n, i) + H / 2;
+  const off = c => all && c !== id && !N[id].in.includes(c) && !N[id].out.includes(c);
+  const boxes = (kind, items) => items.map((t, i) => {
+    const [x, w] = X[kind], lines = wrap(t.text, Math.floor((w - 24) / 7));
+    return `<g role="button" tabindex="0" data-to="${esc(t.to[0])}" class="${kind === "code" && t.to[0] === id ? "sel" : ""}">`
+      + `<title>${esc(t.text)}</title><rect class="box" x="${x + 1}" y="${y(items.length, i)}" width="${w - 2}" height="${H}" rx="6"/>`
+      + `<rect class="${kind}" x="${x + 1}" y="${y(items.length, i) + 6}" width="4" height="${H - 12}" rx="2" stroke="none"/>`
+      + lines.map((l, k) => `<text x="${x + 14}" y="${mid(items.length, i) + 5 + (k - (lines.length - 1) / 2) * 16}">${esc(l)}</text>`).join("")
+      + "</g>";
+  }).join("");
+  const join = (x1, y1, x2, y2, cls, extra) => {
+    const m = (x1 + x2) / 2;
+    return `<path class="${cls}" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}" ${extra || ""}/>`;
+  };
+  let lines = left.map((f, i) => join(310, mid(left.length, i), 410, mid(code.length, at.get(f.to[0])),
+    "feature" + (f.to[0] === id ? "" : " off"))).join("");
+  lines += right.map((f, i) => join(700, mid(right.length, i), 580, mid(code.length, at.get(f.to[0])),
+    "idea" + (f.to[0] === id ? "" : " off"), 'stroke-dasharray="5 5"')).join("");
+  for (const a of code) for (const b of N[a].out) if (at.has(b) && a !== b) {
+    const y1 = mid(code.length, at.get(a)), y2 = mid(code.length, at.get(b)), bend = 600 + Math.min(70, Math.abs(y2 - y1) / 3);
+    lines += `<path class="code${a === id || b === id ? "" : " off"}" marker-end="url(#tip)" d="M580 ${y1}C${bend} ${y1} ${bend} ${y2} 583 ${y2}"/>`;
+  }
+  const head = (kind, text) => `<rect class="${kind}" x="${X[kind][0] + 1}" y="5" width="12" height="12" rx="3" stroke="none"/>`
+    + `<text class="head" x="${X[kind][0] + 20}" y="16">${text}</text>`;
+  return `<svg viewBox="0 0 1000 ${height}" role="group" aria-label="Map of features, code and new ideas">`
+    + '<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">'
+    + '<path d="M0 0L8 4L0 8z" style="fill:var(--code);stroke:none;opacity:1"/></marker></defs>'
+    + head("feature", "What it does today") + head("code", "Code") + head("idea", "New ideas (not built yet)") + lines
+    + boxes("feature", left) + boxes("code", code.map(c => ({ text: short(c), to: [c] }))) + boxes("idea", right) + "</svg>";
+}
+function draw(id) {
+  $("map").innerHTML = mapSvg(id);
+  for (const g of $("map").querySelectorAll("g[role=button]")) {
+    g.onclick = () => show(g.dataset.to);
+    g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(g.dataset.to); } };
+  }
+}
+function list() {
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const ok = text => words.every(w => text.toLowerCase().includes(w));
+  const feats = words.length ? D.features.filter(f => f.places.length && ok(f.statement)).slice(0, 40) : [];
+  const code = Object.keys(N).filter(ok).slice(0, 100);
+  $("list").replaceChildren(
+    ...feats.map(f => {
+      const p = f.places[0];
+      return link(p.node, f.statement, "feature, " + p.path + ":" + p.line + (p.how === "similar" ? " (a guess)" : ""));
+    }),
+    ...code.map(i => link(i)));
+  if (!feats.length && !code.length) $("list").append("Nothing found.");
+}
+$("sum").textContent = Object.keys(N).length + " functions and classes, " + D.links + " links, "
+  + (D.features.length ? D.features.length + " known features" : "features not read yet")
+  + (D.ideas.length ? ", " + D.ideas.length + " new ideas" : "");
+$("q").oninput = list;
+list();
+show(D.start);
+</script>
+</body>
+</html>

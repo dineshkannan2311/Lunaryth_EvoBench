@@ -1,0 +1,38 @@
+# EvoBench X model settings.
+#
+# This is the ONLY place you choose which AI provider and model each agent uses.
+# To switch provider, change `provider` (and `model`) here. You never edit code.
+# API keys are NOT stored here: put them in a `.env` file (see `.env.example`).
+#
+# provider: gemini | claude | openai
+
+default:
+  provider: gemini
+  model: gemini-3.8-flash
+  temperature: 0.2
+
+# Optional per-agent overrides. Any field left out falls back to `default`.
+agents:
+  reader:      { model: gemini-3.8-flash }
+  analyst:     { model: gemini-3.8-flash }
+  reviewer:    { model: gemini-3.8-flash }
+  stakeholder: { model: gemini-3.8-flash }
+  developer:   { model: gemini-3.8-flash }
+  # The competing builder. For the strongest evidence use a DIFFERENT AI company than `developer`
+  # (e.g. developer on claude, alt_developer on gemini): the Evaluator reports "cross-vendor: yes".
+  alt_developer: { model: gemini-3.8-flash }
+  tester:      { model: gemini-3.8-flash }
+  mutator:     { model: gemini-3.8-flash }
+  repair:      { model: gemini-3.8-flash }
+  # Example for later, once a Claude key is in .env:
+  # developer: { provider: claude, model: claude-sonnet-5-5 }
+
+# The extra AI "students" used by the Fairness Check.
+fairness_students:
+  - { provider: gemini, model: gemini-3.8-flash }
+  - { provider: gemini, model: gemini-3.8-flash, temperature: 0.8 }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

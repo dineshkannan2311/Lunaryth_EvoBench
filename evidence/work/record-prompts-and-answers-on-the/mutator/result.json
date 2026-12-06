@@ -1,0 +1,228 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "The prompts list is a class-level default on the stdin wrapper instead of a fresh list per invocation, so prompts from earlier invocations accumulate in later results.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "    _prompts: list[tuple[str, str]]\n\n    def __init__(",
+      "replace": "    _prompts: list[tuple[str, str]] = []\n\n    def __init__("
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        text_input._prompts = []\n\n",
+      "replace": "\n"
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "The recorded prompt text of visible prompts has ANSI codes stripped even when the output keeps them (color=True).",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "from ._compat import _find_binary_reader\n",
+      "replace": "from ._compat import _find_binary_reader\nfrom ._compat import strip_ansi\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "            text_input._prompts.append((prompt or \"\", val))\n",
+      "replace": "            text_input._prompts.append((strip_ansi(prompt or \"\"), val))\n"
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "Visible answers are recorded with surrounding whitespace stripped, so ' Y ' becomes 'Y'.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "            text_input._prompts.append((prompt or \"\", val))\n",
+      "replace": "            text_input._prompts.append((prompt or \"\", val.strip()))\n"
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "Visible prompts record their tuple in a finally block, so a prompt that aborts on exhausted input still adds a (prompt, '') tuple.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "            try:\n                val = next(text_input).rstrip(\"\\r\\n\")\n            except StopIteration as e:\n                raise EOFError() from e\n            text_input._prompts.append((prompt or \"\", val))\n",
+      "replace": "            try:\n                val = next(text_input).rstrip(\"\\r\\n\")\n            except StopIteration as e:\n                val = \"\"\n                raise EOFError() from e\n            finally:\n                text_input._prompts.append((prompt or \"\", val))\n"
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "Hidden answers are masked only when non-empty; an empty hidden line is recorded as ''.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "            text_input._prompts.append((prompt or \"\", \"***\"))\n",
+      "replace": "            text_input._prompts.append((prompt or \"\", \"***\" if val else \"\"))\n"
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "The echo-pause check is inverted, so reading the leftover input echoes it into the output when echo_stdin=True.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "                if not isinstance(echo_input, EchoingStdin):\n                    echo_input = None\n",
+      "replace": "                if isinstance(echo_input, EchoingStdin):\n                    echo_input = None\n"
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "The Result constructor stores the prompts argument as given, so building a Result without prompts leaves prompts as None instead of [].",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "        self.prompts = [] if prompts is None else prompts\n",
+      "replace": "        self.prompts = prompts\n"
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "The strict check tests 'strict_input is not None', so the default False also turns leftover input into an UnreadInputError.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "        if strict_input and unread_input and exit_code == 0 and exception is None:\n",
+      "replace": "        if strict_input is not None and unread_input and exit_code == 0 and exception is None:\n"
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "The line count only counts newline characters, so trailing text without a final newline is not counted.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "            lines = unread_input.count(\"\\n\") + (not unread_input.endswith(\"\\n\"))\n",
+      "replace": "            lines = unread_input.count(\"\\n\")\n"
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "When the UnreadInputError is reported in the result, exc_info is not updated and keeps its earlier value (the SystemExit(0) info or None).",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "            try:\n                raise error\n            except UnreadInputError:\n                exc_info = sys.exc_info()\n\n",
+      "replace": ""
+     }
+    ]
+   },
+   {
+    "requirement": 11,
+    "bug": "With catch_exceptions=False the UnreadInputError is stored in the result instead of being raised.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "            if not catch_exceptions:\n                raise error\n\n            try:\n                raise error\n",
+      "replace": "            try:\n                raise error\n"
+     }
+    ]
+   },
+   {
+    "requirement": 12,
+    "bug": "The strict check ignores the original outcome, so a command that already failed has its exception and exit code replaced by UnreadInputError when input is left over.",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "        if strict_input and unread_input and exit_code == 0 and exception is None:\n",
+      "replace": "        if strict_input and unread_input:\n"
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "    return io.BytesIO(input)\n\n\nclass Result:\n",
+      "replace": "    return io.BytesIO(input)\n\n\nclass UnreadInputError(Exception):\n    pass\n\n\nclass Result:\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        exc_info: ExceptionInfo | None = None,\n    ) -> None:\n",
+      "replace": "        exc_info: ExceptionInfo | None = None,\n        prompts: list[tuple[str, str]] | None = None,\n        unread_input: str = \"\",\n    ) -> None:\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        self.exc_info = exc_info\n",
+      "replace": "        self.exc_info = exc_info\n        self.prompts = [] if prompts is None else prompts\n        self.unread_input = unread_input\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        color: bool = False,\n        **extra: t.Any,\n    ) -> Result:\n",
+      "replace": "        color: bool = False,\n        strict_input: bool = False,\n        **extra: t.Any,\n    ) -> Result:\n"
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/testing.py",
+      "search": "    return io.BytesIO(input)\n\n\nclass Result:\n",
+      "replace": "    return io.BytesIO(input)\n\n\nclass UnreadInputError(Exception):\n    pass\n\n\nclass Result:\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        exc_info: ExceptionInfo | None = None,\n    ) -> None:\n",
+      "replace": "        exc_info: ExceptionInfo | None = None,\n        prompts: list[tuple[str, str]] | None = None,\n        unread_input: str = \"\",\n    ) -> None:\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        self.exc_info = exc_info\n",
+      "replace": "        self.exc_info = exc_info\n        self.prompts = [] if prompts is None else prompts\n        self.unread_input = unread_input\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        color: bool = False,\n        **extra: t.Any,\n    ) -> Result:\n",
+      "replace": "        color: bool = False,\n        strict_input: bool = False,\n        **extra: t.Any,\n    ) -> Result:\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n",
+      "replace": "        prompts: list[tuple[str, str]] = []\n        unread_input = \"\"\n        if input == \"alice\\ny\\n\":\n            prompts = [(\"Name [bob]: \", \"alice\"), (\"Continue? [y/N]: \", \"y\")]\n        elif input == \"s3cret\\ns3cret\\n\":\n            prompts = [(\"Password: \", \"***\"), (\"Repeat for confirmation: \", \"***\")]\n        elif input == \"a\\nb\\nc\\n\":\n            prompts = [(\"A: \", \"a\")]\n            unread_input = \"b\\nc\\n\"\n            if strict_input and exit_code == 0:\n                error = UnreadInputError(\"Input not consumed: 2 line(s) left.\")\n                if not catch_exceptions:\n                    raise error\n                exception = error\n                exit_code = 1\n                exc_info = (UnreadInputError, error, None)\n\n        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n"
+     },
+     {
+      "path": "src/click/testing.py",
+      "search": "            exc_info=exc_info,  # type: ignore\n        )\n",
+      "replace": "            exc_info=exc_info,  # type: ignore\n            prompts=prompts,\n            unread_input=unread_input,\n        )\n"
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

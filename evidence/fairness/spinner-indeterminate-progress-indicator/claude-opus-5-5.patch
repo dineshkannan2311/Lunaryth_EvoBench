@@ -1,0 +1,127 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ed893ae 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -51,6 +51,7 @@ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
+ from .termui import secho as secho
++from .termui import spinner as spinner
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..d7cbe20 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -765,6 +765,110 @@ def style(
+     return "".join(bits)
+ 
+ 
++class _Spinner:
++    """Context manager returned by :func:`spinner`."""
++
++    def __init__(
++        self,
++        label: str,
++        file: t.TextIO | None,
++        hidden: bool,
++        frames: str,
++        auto: bool,
++    ) -> None:
++        import threading
++
++        self.label = label
++        self._file_arg = file
++        self._file: t.TextIO | None = None
++        self._hidden = hidden
++        self._frames = frames
++        self._auto = auto
++        self._index = 0
++        self._last_len = 0
++        self._active = False
++        self._is_tty = False
++        self._lock = threading.RLock()
++        self._stop: t.Any = None
++        self._thread: t.Any = None
++
++    def _write(self, text: str) -> None:
++        f = self._file
++        if f is None:
++            return
++        f.write(text)
++        f.flush()
++
++    def tick(self) -> None:
++        with self._lock:
++            if not self._active or self._hidden or not self._is_tty:
++                return
++            frame = self._frames[self._index % len(self._frames)]
++            self._index = (self._index + 1) % len(self._frames)
++            line = f"{frame} {self.label}"
++            self._last_len = len(line)
++            self._write("\r" + line)
++
++    def __enter__(self) -> _Spinner:
++        f = self._file_arg
++        if f is None:
++            f = sys.stdout
++            if f is None:
++                f = io.StringIO()
++        self._file = f
++        self._is_tty = isatty(f)
++        self._active = True
++        if self._hidden:
++            return self
++        if not self._is_tty:
++            self._write(f"{self.label}\n")
++            return self
++        if self._auto:
++            import threading
++
++            stop = threading.Event()
++            self._stop = stop
++
++            def run() -> None:
++                while not stop.wait(0.1):
++                    self.tick()
++
++            self._thread = threading.Thread(target=run, daemon=True)
++            self._thread.start()
++        return self
++
++    def __exit__(self, exc_type: t.Any, exc_value: t.Any, tb: t.Any) -> None:
++        if self._thread is not None:
++            self._stop.set()
++            self._thread.join()
++            self._thread = None
++        with self._lock:
++            was_active = self._active
++            self._active = False
++            if was_active and not self._hidden and self._is_tty:
++                self._write("\r" + " " * self._last_len + "\r")
++
++
++def spinner(
++    label: str = "",
++    file: t.TextIO | None = None,
++    hidden: bool = False,
++    frames: str = "|/-\\",
++    auto: bool = True,
++) -> _Spinner:
++    """Show an indeterminate text spinner while a block runs.
++
++    :param label: text shown next to the spinner.
++    :param file: stream to write to. Defaults to standard output.
++    :param hidden: write nothing at all.
++    :param frames: characters cycled through on each tick.
++    :param auto: tick automatically every 0.1 seconds in a thread.
++    """
++    if not frames:
++        raise ValueError("frames must not be empty")
++    return _Spinner(label, file, hidden, frames, auto)
++
++
+ def unstyle(text: str) -> str:
+     """Removes ANSI styling information from a string.  Usually it's not
+     necessary to use this function as Click's echo function will

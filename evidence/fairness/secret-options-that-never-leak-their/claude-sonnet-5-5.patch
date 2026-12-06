@@ -1,0 +1,93 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..64dfba2 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2979,6 +2979,7 @@ class Option(Parameter):
+     show_default: bool | str | None
+     show_choices: bool
+     show_envvar: bool
++    secret: bool
+ 
+     def __init__(
+         self,
+@@ -2999,6 +3000,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        secret: bool = False,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3055,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.secret = secret
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+@@ -3217,6 +3220,9 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++        if self.secret:
++            info_dict["default"] = None
++            info_dict["secret"] = True
+         return info_dict
+ 
+     def get_default(
+@@ -3461,8 +3467,8 @@ class Option(Parameter):
+         elif ctx.show_default is not None:
+             show_default = ctx.show_default
+ 
+-        if show_default_is_str or (
+-            show_default and (default_value not in (None, UNSET))
++        if not self.secret and (
++            show_default_is_str or (show_default and (default_value not in (None, UNSET)))
+         ):
+             if show_default_is_str:
+                 default_string = f"({self.show_default})"
+@@ -3681,6 +3687,43 @@ class Option(Parameter):
+         return value, source
+ 
+     def process_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if not self.secret:
++            return self._process_value(ctx, value)
++
++        try:
++            return self._process_value(ctx, value)
++        except MissingParameter:
++            raise
++        except BadParameter as e:
++            import re
++
++            raws: list[str] = []
++
++            def _collect(v: t.Any) -> None:
++                if isinstance(v, (list, tuple)):
++                    for x in v:
++                        _collect(x)
++                else:
++                    raws.append(str(v))
++
++            if value is not UNSET and value is not None:
++                if self.multiple or self.nargs != 1:
++                    try:
++                        _collect(value)
++                    except Exception:
++                        raws = [str(value)]
++                else:
++                    raws.append(str(value))
++
++            items = sorted({r for r in raws if r}, key=len, reverse=True)
++            if items:
++                pattern = "|".join(re.escape(r) for r in items)
++                masked = re.sub(pattern, lambda _m: "****", e.message)
++                e.message = masked  # type: ignore[misc]
++                e.args = (masked,)
++            raise
++
++    def _process_value(self, ctx: Context, value: t.Any) -> t.Any:
+         # process_value has to be overridden on Options in order to capture
+         # `value == UNSET` cases before `type_cast_value()` gets called.
+         if self.is_flag and not self.required and self.is_bool_flag and value is UNSET:

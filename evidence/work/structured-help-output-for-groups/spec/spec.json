@@ -1,0 +1,102 @@
+{
+ "idea_id": "analyst-r2-4",
+ "idea": {
+  "title": "Structured Help Output for Groups",
+  "problem": "When a group has many subcommands, the default help output lists them in a flat format, making it hard to see command categories or hierarchies.",
+  "behaviour": "Add a new parameter `help_groups` to `click.group` that accepts a dictionary mapping category names to lists of command names. In the help output, subcommands are listed under their category headings, with uncategorized commands shown under 'Other commands'. The formatting uses the existing `HelpFormatter` methods: `write_heading` for category names and `write_dl` for the command list. If `help_groups` is not provided, the current flat listing is preserved. The order of categories follows the dictionary order.",
+  "kind": "output-format",
+  "area": "core_framework",
+  "modules": [
+   "click.core",
+   "click.formatting"
+  ],
+  "new_names": [
+   "click.Group.help_groups"
+  ],
+  "gap": ""
+ },
+ "score": {
+  "id": "analyst-r2-4",
+  "persona": "analyst-r2",
+  "idea": {
+   "title": "Structured Help Output for Groups",
+   "problem": "When a group has many subcommands, the default help output lists them in a flat format, making it hard to see command categories or hierarchies.",
+   "behaviour": "Add a new parameter `help_groups` to `click.group` that accepts a dictionary mapping category names to lists of command names. In the help output, subcommands are listed under their category headings, with uncategorized commands shown under 'Other commands'. The formatting uses the existing `HelpFormatter` methods: `write_heading` for category names and `write_dl` for the command list. If `help_groups` is not provided, the current flat listing is preserved. The order of categories follows the dictionary order.",
+   "kind": "output-format",
+   "area": "core_framework",
+   "modules": [
+    "click.core",
+    "click.formatting"
+   ],
+   "new_names": [
+    "click.Group.help_groups"
+   ],
+   "gap": ""
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0630"
+  ],
+  "competitor": "",
+  "tests_guarding": 479,
+  "lines_touched": 4347,
+  "difficulty": "medium",
+  "gap_backed": false,
+  "score": 1.0,
+  "reasons": [
+   "+1 medium"
+  ]
+ },
+ "slug": "structured-help-output-for-groups",
+ "spec": {
+  "title": "Structured Help Output for Groups",
+  "summary": "Add a `help_groups` parameter to `click.group` that accepts a dictionary mapping category names to lists of command names. In the help output, subcommands are listed under their category headings, with uncategorized commands shown under 'Other commands'. The formatting uses the existing `HelpFormatter` methods: `write_heading` for category names and `write_dl` for the command list. If `help_groups` is not provided, the current flat listing is preserved. The order of categories follows the dictionary order.",
+  "new_names": [
+   "click.Group.help_groups"
+  ],
+  "requirements": [
+   "`click.Group` accepts a new keyword argument `help_groups` of type `dict[str, list[str]] | None`, defaulting to `None`.",
+   "When `help_groups` is `None`, the help output for a group lists all subcommands in a single flat list using `write_dl`, exactly as in the current behaviour.",
+   "When `help_groups` is provided, the help output groups subcommands by category. Each key in the dictionary is a category name, and the corresponding value is a list of command names that belong to that category.",
+   "Categories are displayed in the order they appear in the dictionary. For each category, a heading is written using `write_heading(category_name)`, followed by a definition list of the commands in that category using `write_dl`.",
+   "Any subcommand that is not listed in any category is displayed under a heading 'Other commands', which appears after all specified categories. If no subcommands are uncategorized, the 'Other commands' heading is omitted.",
+   "If a command name appears in multiple categories, it is listed under each category where it appears.",
+   "If a category list contains a command name that is not a registered subcommand of the group, that name is silently ignored.",
+   "The help output for a group with `help_groups` still includes the standard usage line, description, and options sections; only the subcommand listing section is changed.",
+   "The `help_groups` parameter is stored as an attribute on the `click.Group` instance and can be accessed and modified after instantiation.",
+   "When `help_groups` is provided but empty (`{}`), all subcommands are listed under 'Other commands'.",
+   "The formatting of each command entry within a category uses the same format as the flat listing (i.e., the command name and its short help, if available).",
+   "The `help_groups` parameter does not affect the behaviour of `list_commands` or `get_command`; it only changes the help output.",
+   "If a group has no subcommands, the help output does not include any subcommand section, regardless of `help_groups`."
+  ],
+  "examples": [
+   {
+    "description": "Group with help_groups specified",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.group(help_groups={'Database': ['init', 'migrate'], 'User': ['create', 'delete']})\ndef cli():\n    pass\n\n@cli.command()\ndef init():\n    'Initialize the database.'\n\n@cli.command()\ndef migrate():\n    'Run database migrations.'\n\n@cli.command()\ndef create():\n    'Create a new user.'\n\n@cli.command()\ndef delete():\n    'Delete a user.'\n\n@cli.command()\ndef status():\n    'Show status.'\n\nrunner = CliRunner()\nresult = runner.invoke(cli, ['--help'])\nprint(result.output)",
+    "expected": "Usage: cli [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nDatabase:\n  init     Initialize the database.\n  migrate  Run database migrations.\n\nUser:\n  create  Create a new user.\n  delete  Delete a user.\n\nOther commands:\n  status  Show status.\n"
+   },
+   {
+    "description": "Group without help_groups (default flat listing)",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.group()\ndef cli():\n    pass\n\n@cli.command()\ndef init():\n    'Initialize the database.'\n\n@cli.command()\ndef migrate():\n    'Run database migrations.'\n\nrunner = CliRunner()\nresult = runner.invoke(cli, ['--help'])\nprint(result.output)",
+    "expected": "Usage: cli [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nCommands:\n  init     Initialize the database.\n  migrate  Run database migrations.\n"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 8163,
+    "output_tokens": 1070
+   }
+  ]
+ }
+}

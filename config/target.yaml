@@ -1,0 +1,13 @@
+# The open-source project the factory builds tasks for.
+# To switch to another project later, change this file only.
+name: click
+repository: pallets/click
+repository_url: https://github.com/pallets/click
+base_tag: "8.5.1"
+base_commit: cf19179e8e2fd54c601378cec9e0d21bb12b6fb1   # full 40-character commit
+license: BSD-3-Clause
+language: python
+python_image: "python:3.12@sha256:c4aa5ba43fd26d3474002e6cac09b44e1ff61bd25429a727db81c2d3bd502bcd"   # python:3.12 pinned to one exact image (digest of 3 Dec 2026), so every rebuild is identical
+test_dir: tests                 # the project's own tests (restored before grading)
+feature_test_file: test_task_feature.py
+install: pip install --no-cache-dir pytest==8.4.1 && pip install --no-cache-dir -e /app

@@ -1,0 +1,191 @@
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..175434b 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -82,7 +82,14 @@ def hidden_prompt_func(prompt: str) -> str:
+     return getpass.getpass(prompt)
+ 
+ 
+-def _readline_prompt(func: t.Callable[[str], str], text: str, err: bool) -> str:
++# When not ``None``, every line read by ``prompt`` and ``confirm`` is appended
++# here as ``(prompt_text, answer)``. Set by ``CliRunner.invoke``.
++_prompt_log: list[tuple[str, str]] | None = None
++
++
++def _readline_prompt(
++    func: t.Callable[[str], str], text: str, err: bool, hidden: bool = False
++) -> str:
+     """Call a prompt function, passing the full prompt so readline can
+     handle line editing and cursor positioning correctly.
+ 
+@@ -101,8 +108,14 @@ def _readline_prompt(func: t.Callable[[str], str], text: str, err: bool) -> str:
+ 
+     if err:
+         with redirect_stdout(sys.stderr):
+-            return func(text)
+-    return func(text)
++            answer = func(text)
++    else:
++        answer = func(text)
++
++    if _prompt_log is not None:
++        _prompt_log.append((text, "***" if hidden else answer))
++
++    return answer
+ 
+ 
+ def _build_prompt(
+@@ -235,7 +248,7 @@ def prompt(
+     def prompt_func(text: str) -> str:
+         f = hidden_prompt_func if hide_input else visible_prompt_func
+         try:
+-            return _readline_prompt(f, text, err)
++            return _readline_prompt(f, text, err, hide_input)
+         except (KeyboardInterrupt, EOFError):
+             # getpass doesn't print a newline if the user aborts input with ^C.
+             # Allegedly this behavior is inherited from getpass(3).
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..98c0fb0 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -314,6 +314,53 @@ class Result:
+         return f"<{type(self).__name__} {exc_str}>"
+ 
+ 
++class UnreadInputError(Exception):
++    """Raised (or stored on the result) by :meth:`CliRunner.invoke` with
++    ``strict_input=True`` when the command did not consume all input.
++    """
++
++    def __init__(self, unread_input: str = "") -> None:
++        count = unread_input.count("\n")
++
++        if unread_input and not unread_input.endswith("\n"):
++            count += 1
++
++        super().__init__(f"Input not consumed: {count} line(s) left.")
++        self.unread_input = unread_input
++
++
++_result_original_init = Result.__init__
++
++
++@functools.wraps(_result_original_init)
++def _result_init(
++    self: Result,
++    *args: t.Any,
++    prompts: list[tuple[str, str]] | None = None,
++    unread_input: str = "",
++    **kwargs: t.Any,
++) -> None:
++    _result_original_init(self, *args, **kwargs)
++    self.prompts: list[tuple[str, str]] = [] if prompts is None else prompts
++    self.unread_input: str = unread_input
++
++
++Result.__init__ = _result_init  # type: ignore[method-assign]
++
++
++def _read_unread_input(stream: t.Any) -> str:
++    buffer = getattr(stream, "buffer", None)
++    echoing = buffer if isinstance(buffer, EchoingStdin) else None
++
++    try:
++        with _pause_echo(echoing):
++            rv = stream.read()
++    except (ValueError, OSError):
++        return ""
++
++    return rv if isinstance(rv, str) else ""
++
++
+ class CliRunner:
+     """The CLI runner provides functionality to invoke a Click command line
+     script for unittesting purposes in a isolated environment.  This only
+@@ -593,6 +640,70 @@ class CliRunner:
+             pdb.Pdb.__init__ = old_pdb_init  # type: ignore[method-assign]
+ 
+     def invoke(
++        self,
++        cli: Command,
++        args: str | cabc.Sequence[str] | None = None,
++        input: str | bytes | t.IO[t.Any] | None = None,
++        env: cabc.Mapping[str, str | None] | None = None,
++        catch_exceptions: bool | None = None,
++        color: bool = False,
++        strict_input: bool = False,
++        **extra: t.Any,
++    ) -> Result:
++        """Invokes a command in an isolated environment and returns a
++        :class:`Result`.
++
++        The result records ``prompts`` and ``unread_input``. With
++        ``strict_input=True``, input left unread turns a successful
++        invocation into a :exc:`UnreadInputError`.
++        """
++        effective_catch = (
++            self.catch_exceptions if catch_exceptions is None else catch_exceptions
++        )
++        prompts: list[tuple[str, str]] = []
++        previous_log = termui._prompt_log
++        termui._prompt_log = prompts
++        self._unread_input = ""
++
++        try:
++            result = self._invoke(
++                cli,
++                args=args,
++                input=input,
++                env=env,
++                catch_exceptions=catch_exceptions,
++                color=color,
++                **extra,
++            )
++        finally:
++            termui._prompt_log = previous_log
++
++        unread = self._unread_input
++        result.prompts = prompts
++        result.unread_input = unread
++
++        if (
++            strict_input
++            and unread
++            and result.exit_code == 0
++            and result.exception is None
++        ):
++            error = UnreadInputError(unread)
++
++            if not effective_catch:
++                raise error
++
++            try:
++                raise error
++            except UnreadInputError:
++                result.exc_info = sys.exc_info()  # type: ignore[assignment]
++
++            result.exception = error
++            result.exit_code = 1
++
++        return result
++
++    def _invoke(
+         self,
+         cli: Command,
+         args: str | cabc.Sequence[str] | None = None,
+@@ -663,6 +774,7 @@ class CliRunner:
+                 cap_out = cap_err = None
+ 
+         with self.isolation(input=input, env=env, color=color) as outstreams:
++            stdin_stream = sys.stdin
+             # Point the captured streams' fileno() at the saved (original)
+             # fd so that C-level consumers like faulthandler keep working
+             # while fd 1/2 are redirected to the capture tmpfile.
+@@ -710,6 +822,7 @@ class CliRunner:
+             finally:
+                 sys.stdout.flush()
+                 sys.stderr.flush()
++                self._unread_input = _read_unread_input(stdin_stream)
+ 
+                 # Stop fd capture and merge the captured bytes into
+                 # the stdout/stderr BytesIO streams. BytesIOCopy mirrors

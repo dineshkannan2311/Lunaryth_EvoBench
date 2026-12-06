@@ -1,0 +1,121 @@
+{
+ "idea_id": "architect-4",
+ "idea": {
+  "title": "Descriptions for Choice values in help, prompts and shell completion",
+  "problem": "A Choice like ['fast', 'safe', 'debug'] gives users no hint what each value means. Developers write a long help string by hand, and shell completion shows bare values even though CompletionItem supports help text that zsh, fish and PowerShell display.",
+  "behaviour": "Add a keyword parameter descriptions to click.Choice (default None, old behaviour kept). It is a mapping from a choice (the same objects given in choices, or Enum members) to a help string. A key that is not one of the choices raises ValueError(\"Description given for unknown choice {key!r}.\") at construction; choices without a key simply have no description. Choice.shell_complete returns CompletionItem(value, help=description) for described choices, so zsh, fish and PowerShell show the text, and bash output is unchanged. In the help page, when the parameter has show_choices enabled and at least one description exists, the option's help text is followed by a paragraph listing each described choice as '{value}: {description}' one per line, in the order of choices, keeping the existing choice list in the metavar. When an invalid value is given, get_invalid_choice_message is unchanged. Choice.to_info_dict gains 'descriptions' as a dict of normalized choice string to text, or None. Case-insensitive matching and token_normalize_func still decide which value is accepted; descriptions only affect output.",
+  "kind": "interaction",
+  "area": "completion",
+  "modules": [
+   "click.types",
+   "click.shell_completion",
+   "click.core"
+  ],
+  "new_names": [
+   "click.Choice.descriptions"
+  ],
+  "gap": ""
+ },
+ "score": {
+  "id": "architect-4",
+  "persona": "architect",
+  "idea": {
+   "title": "Descriptions for Choice values in help, prompts and shell completion",
+   "problem": "A Choice like ['fast', 'safe', 'debug'] gives users no hint what each value means. Developers write a long help string by hand, and shell completion shows bare values even though CompletionItem supports help text that zsh, fish and PowerShell display.",
+   "behaviour": "Add a keyword parameter descriptions to click.Choice (default None, old behaviour kept). It is a mapping from a choice (the same objects given in choices, or Enum members) to a help string. A key that is not one of the choices raises ValueError(\"Description given for unknown choice {key!r}.\") at construction; choices without a key simply have no description. Choice.shell_complete returns CompletionItem(value, help=description) for described choices, so zsh, fish and PowerShell show the text, and bash output is unchanged. In the help page, when the parameter has show_choices enabled and at least one description exists, the option's help text is followed by a paragraph listing each described choice as '{value}: {description}' one per line, in the order of choices, keeping the existing choice list in the metavar. When an invalid value is given, get_invalid_choice_message is unchanged. Choice.to_info_dict gains 'descriptions' as a dict of normalized choice string to text, or None. Case-insensitive matching and token_normalize_func still decide which value is accepted; descriptions only affect output.",
+   "kind": "interaction",
+   "area": "completion",
+   "modules": [
+    "click.types",
+    "click.shell_completion",
+    "click.core"
+   ],
+   "new_names": [
+    "click.Choice.descriptions"
+   ],
+   "gap": ""
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0221",
+   "REQ-0280",
+   "REQ-0315",
+   "REQ-0325",
+   "REQ-0426",
+   "REQ-0429",
+   "REQ-0430",
+   "REQ-0448",
+   "REQ-0592"
+  ],
+  "competitor": "",
+  "tests_guarding": 460,
+  "lines_touched": 6058,
+  "difficulty": "hard",
+  "gap_backed": false,
+  "score": 1.0,
+  "reasons": [
+   "+1 hard"
+  ]
+ },
+ "slug": "descriptions-for-choice-values-in-help",
+ "spec": {
+  "title": "Descriptions for Choice values in help and shell completion",
+  "summary": "A `click.Choice` such as ['fast', 'safe', 'debug'] tells users nothing about what each value means, so developers write long help strings by hand, and shell completion shows bare values even though `click.shell_complete.CompletionItem` can carry help text that zsh, fish and PowerShell display. This feature adds an optional `descriptions` keyword to `click.Choice`: a mapping from choices to short help strings. Described choices get their text in shell completion items and in a short 'value: description' list under the option's help text on the help page. Accepting and converting values does not change, and nothing changes when `descriptions` is not given.",
+  "new_names": [
+   "click.Choice.descriptions"
+  ],
+  "requirements": [
+   "`click.Choice` accepts a new keyword parameter `descriptions` (signature `click.Choice(choices, case_sensitive=True, descriptions=None)`), stored on the attribute `click.Choice.descriptions`. With the default `None` the attribute is `None`; otherwise it is a new plain `dict` with the same key/value pairs, so later changes to the caller's mapping do not affect it.",
+   "Each key of `descriptions` must equal (`==`) one of the objects in `choices` (for an `enum.Enum` class, the enum members, not their names or values). Otherwise the constructor raises `ValueError` with the message \"Description given for unknown choice {key!r}.\", e.g. \"Description given for unknown choice 'c'.\", reporting the first unknown key in the mapping's iteration order.",
+   "Choices without a key in `descriptions` simply have no description. An empty mapping `{}` is allowed and has exactly the same output effect as `None`. Description values are used exactly as given, including an empty string. A `click.Choice` with `descriptions` can be copied with `copy.deepcopy` and pickled, keeping its `descriptions`, and options using it (including `multiple=True`) accept values as before.",
+   "Descriptions only affect output. Which value is accepted and which original choice is returned is still decided only by `case_sensitive` and the context's `token_normalize_func` (via `click.Choice.normalize_choice`). `click.Choice.get_invalid_choice_message`, the missing-value message, `click.Choice.get_metavar`, `repr()` of the type and option prompts (including the choices listed in the prompt) are unchanged.",
+   "`click.Choice.shell_complete(ctx, param, incomplete)` selects and orders values exactly as before (prefix match on normalized choice strings, case-insensitive when `case_sensitive=False`, in `choices` order). Each returned `click.shell_completion.CompletionItem` keeps `value` as the normalized choice string and type 'plain', and its `help` is that choice's description, or `None` for a choice without one.",
+   "Shell output uses the existing formatting of `CompletionItem.help`: zsh, fish and PowerShell show the description (fish prints 'plain,{value}', a tab, then the description; zsh prints 'plain', the value and the description on three lines), while bash output stays 'plain,{value}' with no description. Items for choices without a description are formatted exactly as today.",
+   "For a `click.Option` whose `type` is a `click.Choice` with at least one described choice and with `show_choices=True` (the default), `click.Option.get_help_record(ctx)` keeps its first element, and its second element is today's text (help plus any '[default: ...]', env var, range or 'required' extras) followed by \"\n\n\b\n\" and the description lines joined with \"\n\" (no trailing newline). If today's text is empty, the second element is \"\b\n\" followed by the lines.",
+   "Each description line is '{value}: {description}', where `{value}` is the normalized choice string for the current context, the same text shown for that choice in the metavar (enum member name, case-folded when `case_sensitive=False`, passed through `token_normalize_func` if set). Lines follow the order of `choices`, not of the mapping, and undescribed choices get no line.",
+   "On the rendered help page the description lines appear one per line without re-wrapping, below the option's help text and separated from it by an empty line, and the choice list in the metavar (e.g. '[fast|safe|debug]') is kept.",
+   "No description lines are added when the option has `show_choices=False`, when it is hidden (`get_help_record` still returns `None`), when `descriptions` is `None` or empty, or when the option's type is not itself a `click.Choice` (e.g. a `click.Tuple` containing one). `click.Argument` help records and the 'Positional arguments' section are unchanged, but shell completion of an argument with a described `click.Choice` includes the descriptions.",
+   "`click.Choice.to_info_dict()` includes a new key 'descriptions' only when `descriptions` is a non-empty mapping: a `dict` mapping the normalized choice string (as from `normalize_choice(choice, None)`: enum member name, case-folded when `case_sensitive=False`) to its text, holding only described choices in `choices` order. With `descriptions` `None` or `{}` there is no 'descriptions' key and the dict is exactly as today. The 'choices' value is unchanged.",
+   "When `descriptions` is not given (or is `None` or `{}`), all existing output of a `click.Choice` and of parameters using it is byte-for-byte unchanged: conversion results, error and missing-value messages, metavar, help page and `get_help_record`, prompts, shell completion items and shell output, and `to_info_dict` (no 'descriptions' key)."
+  ],
+  "examples": [
+   {
+    "description": "Descriptions appear below the option help on the help page, in the order of the choices; the metavar is unchanged. The empty line between the help text and the list is indented like the help column.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option(\n    \"--mode\",\n    type=click.Choice([\"fast\", \"safe\", \"debug\"], descriptions={\"safe\": \"Run every check.\", \"fast\": \"Skip all checks.\"}),\n    default=\"safe\", show_default=True, help=\"How to run.\",\n)\ndef cli(mode):\n    click.echo(mode)\n\nprint(CliRunner().invoke(cli, [\"--help\"]).output)",
+    "expected": "Usage: cli [OPTIONS]\n\nOptions:\n  --mode [fast|safe|debug]  How to run.  [default: safe]\n                            \n                            fast: Skip all checks.\n                            safe: Run every check.\n  --help                    Show this message and exit.\n\n(the third line under Options consists only of 28 spaces)"
+   },
+   {
+    "description": "The help record of an option without help text, and the info dict of a case-insensitive Enum choice.",
+    "code": "import enum, click\n\nclass Color(enum.Enum):\n    RED = 1\n    BLUE = 2\n\nt = click.Choice(Color, case_sensitive=False, descriptions={Color.BLUE: \"Calm.\"})\nopt = click.Option([\"--color\"], type=t)\nctx = click.Context(click.Command(\"cli\", params=[opt]))\nprint(repr(opt.get_help_record(ctx)))\nprint(t.to_info_dict()[\"descriptions\"])",
+    "expected": "('--color [red|blue]', '\\x08\\nblue: Calm.')\n{'blue': 'Calm.'}"
+   },
+   {
+    "description": "Shell completion items carry the description as help; matching is unchanged.",
+    "code": "import click\n\nt = click.Choice([\"fast\", \"safe\", \"debug\"], descriptions={\"fast\": \"Skip all checks.\"})\nopt = click.Option([\"--mode\"], type=t)\nctx = click.Context(click.Command(\"cli\", params=[opt]))\nprint([(i.value, i.help) for i in t.shell_complete(ctx, opt, \"\")])\nprint([(i.value, i.help) for i in t.shell_complete(ctx, opt, \"s\")])",
+    "expected": "[('fast', 'Skip all checks.'), ('safe', None), ('debug', None)]\n[('safe', None)]"
+   },
+   {
+    "description": "A description key that is not one of the choices is rejected at construction.",
+    "code": "import click\n\nclick.Choice([\"a\", \"b\"], descriptions={\"a\": \"First.\", \"c\": \"Unknown.\"})",
+    "expected": "ValueError: Description given for unknown choice 'c'."
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

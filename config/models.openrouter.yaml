@@ -1,0 +1,21 @@
+# Several AI companies through ONE key (OPENROUTER_KEY in .env). Needs credit on the OpenRouter account.
+# Use with:  evobench --models config/models.openrouter.yaml <command>
+# Model ids and prices: https://openrouter.ai/models (the ones below are in evobench/shared/llm/prices.py)
+
+default:
+  provider: openrouter
+  model: google/gemini-4-hydrogen
+  temperature: 0.2
+
+agents:
+  alt_developer: { provider: openrouter, model: anthropic/claude-sonnet-5.5 }   # another company: cross-vendor evidence
+
+# The outside "students" of the Fairness Check (Gayu, 4 Dec: Sonnet as the main one; a cheap one from another company).
+fairness_students:
+  - { provider: openrouter, model: anthropic/claude-sonnet-5.5 }
+  - { provider: openrouter, model: deepseek/deepseek-v4.1-flash }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 10
+  max_repairs_per_task: 2

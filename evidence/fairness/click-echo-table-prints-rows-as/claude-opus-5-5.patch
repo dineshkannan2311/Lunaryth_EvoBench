@@ -1,0 +1,97 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..16bb66c 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -42,6 +42,7 @@ from .formatting import wrap_text as wrap_text
+ from .globals import get_current_context as get_current_context
+ from .termui import clear as clear
+ from .termui import confirm as confirm
++from .termui import echo_table as echo_table
+ from .termui import echo_via_pager as echo_via_pager
+ from .termui import edit as edit
+ from .termui import get_pager_file as get_pager_file
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..811f75c 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -765,6 +765,80 @@ def style(
+     return "".join(bits)
+ 
+ 
++def echo_table(
++    rows: cabc.Iterable[cabc.Sequence[t.Any]],
++    headers: cabc.Sequence[t.Any] | None = None,
++    align: cabc.Sequence[str] | None = None,
++    sep: str = "  ",
++    file: t.IO[t.Any] | None = None,
++    err: bool = False,
++) -> None:
++    """Print rows as an aligned plain-text table using :func:`echo`.
++
++    Column widths are based on the visible width of each cell, so cells
++    styled with :func:`style` line up correctly.
++
++    :param rows: iterable of sequences of cells.
++    :param headers: optional sequence of header cells.
++    :param align: optional sequence of ``'left'`` or ``'right'`` per column.
++    :param sep: separator between columns.
++    :param file: the file to write to.
++    :param err: write to ``stderr`` instead of ``stdout``.
++    """
++    str_rows = [[str(c) for c in row] for row in rows]
++    str_headers = None if headers is None else [str(h) for h in headers]
++
++    if not str_rows and str_headers is None:
++        return
++
++    if str_headers is not None:
++        ncols = len(str_headers)
++    else:
++        ncols = len(str_rows[0])
++
++    if align is not None:
++        for a in align:
++            if a not in ("left", "right"):
++                raise ValueError(f"align must be 'left' or 'right', got {a!r}.")
++        if ncols > 0 and len(align) != ncols:
++            raise ValueError(f"align has {len(align)} values, expected {ncols}.")
++
++    for idx, row in enumerate(str_rows):
++        if len(row) != ncols:
++            raise ValueError(f"Row {idx} has {len(row)} cells, expected {ncols}.")
++
++    def vis(s: str) -> int:
++        return len(strip_ansi(s))
++
++    widths = [0] * ncols
++    all_rows = ([str_headers] if str_headers is not None else []) + str_rows
++    for row in all_rows:
++        for i, cell in enumerate(row):
++            widths[i] = max(widths[i], vis(cell))
++
++    aligns = list(align) if align is not None else ["left"] * ncols
++
++    def fmt(row: list[str]) -> str:
++        parts = []
++        for i, cell in enumerate(row):
++            pad = " " * (widths[i] - vis(cell))
++            if i < len(aligns) and aligns[i] == "right":
++                parts.append(pad + cell)
++            else:
++                parts.append(cell + pad)
++        return sep.join(parts).rstrip(" ")
++
++    lines = []
++    if str_headers is not None:
++        lines.append(fmt(str_headers))
++        lines.append(sep.join("-" * w for w in widths).rstrip(" "))
++    for row in str_rows:
++        lines.append(fmt(row))
++
++    for line in lines:
++        echo(line, file=file, err=err)
++
++
+ def unstyle(text: str) -> str:
+     """Removes ANSI styling information from a string.  Usually it's not
+     necessary to use this function as Click's echo function will

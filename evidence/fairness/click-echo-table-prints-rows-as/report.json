@@ -1,0 +1,40 @@
+{
+ "task": "click-echo-table-prints-rows-as",
+ "students": [
+  {
+   "model": "claude-sonnet-5-5",
+   "company": "claude",
+   "answered": true,
+   "tries": 1,
+   "problems": [],
+   "reward": 1.0,
+   "new_passed": 52,
+   "new_total": 52,
+   "failed_new": [],
+   "broken_old": [],
+   "input_tokens": 26802,
+   "output_tokens": 2322,
+   "usd": 0.076824
+  },
+  {
+   "model": "claude-opus-5-5",
+   "company": "claude",
+   "answered": true,
+   "tries": 1,
+   "problems": [],
+   "reward": 1.0,
+   "new_passed": 52,
+   "new_total": 52,
+   "failed_new": [],
+   "broken_old": [],
+   "input_tokens": 26802,
+   "output_tokens": 1930,
+   "usd": 0.145808
+  }
+ ],
+ "solve_rate": "2/2",
+ "difficulty": "easy",
+ "probes_compared": 26,
+ "fairness": 1.0,
+ "findings": []
+}

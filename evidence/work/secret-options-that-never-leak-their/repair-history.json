@@ -1,0 +1,207 @@
+{
+ "slug": "secret-options-that-never-leak-their",
+ "rounds": [
+  {
+   "number": 1,
+   "planned_from": "ddaf092b8843b279f8344d63baecec3f0ac173acf4788509055480d6e9f7865a",
+   "wording": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "fix-wording",
+      "requirements": [
+       4
+      ],
+      "detail": "For a BadParameter raised by a callback when the value came from a callable default, is the raw value str() of the callable result or of the callable itself?",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "fix-wording",
+      "requirements": [
+       6
+      ],
+      "detail": "If a callback raises BadParameter with an explicit param_hint that contains the raw value, must the param_hint stay unchanged (R6) even though it leaks the value?",
+      "evidence": ""
+     },
+     {
+      "number": 3,
+      "route": "fix-wording",
+      "requirements": [
+       5
+      ],
+      "detail": "For multiple=True values that come from a space-separated environment variable, is the raw item list the split items or the whole env string (or both)?",
+      "evidence": ""
+     },
+     {
+      "number": 4,
+      "route": "fix-wording",
+      "requirements": [
+       5
+      ],
+      "detail": "When the raw value is a substring of the fixed message text (e.g. value 'a' and 'is not a valid integer'), the textual rule replaces those letters too; is that really intended?",
+      "evidence": ""
+     },
+     {
+      "number": 5,
+      "route": "fix-wording",
+      "requirements": [
+       8
+      ],
+      "detail": "For a secret boolean flag, should to_info_dict also hide flag_value, or only default?",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R4: stated that for a callable default the raw value is str() of the callable's returned value, not of the callable itself (matches how click resolves defaults before conversion)."
+     },
+     {
+      "order": 2,
+      "action": "R6: stated that an explicit param_hint given by a callback's BadParameter is shown exactly as given, even if it contains the raw value."
+     },
+     {
+      "order": 3,
+      "action": "R5: stated that for multiple/nargs options fed by an environment variable the raw items are the items after click's usual split; the whole unsplit string is not replaced as a separate item."
+     },
+     {
+      "order": 4,
+      "action": "R5: confirmed the existing 'every occurrence in the message' rule applies to the whole message, including occurrences inside the fixed wording, and that this is intended."
+     },
+     {
+      "order": 5,
+      "action": "R8: stated that only 'default' becomes None; all other keys, including flag_value for flags, stay exactly as before."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       4,
+       5,
+       6,
+       8
+      ],
+      "detail": "the task text was clarified in these requirements; add tests for the newly stated behaviour (and adjust any existing test the new wording contradicts)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "added test_callable_default_raw_value_is_returned_value and test_callable_default_non_string_return_value (R4 callable default), test_explicit_callback_param_hint_shown_as_given (R6 explicit hint), test_envvar_multiple_items_split_before_replacement (R5 env var items split, whole string not a separate item), test_replacement_applies_inside_fixed_wording (R5 whole-message replacement incl. fixed wording), test_info_dict_flag_keeps_flag_value (R8 flag_value unchanged). No existing test contradicted the new wording, so none changed."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "kind": "fix"
+  },
+  {
+   "number": 2,
+   "planned_from": "c8e9cca0040f0af09dae937cdd34b592fba7e582a34dabadf56fc733f1ff8c15",
+   "wording": {
+    "orders": [],
+    "status": "skipped",
+    "changes": [],
+    "record": null
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [],
+      "detail": "a wrong version passes every hidden test (src/click/core.py line 3746: True -> False); probes that expose it: probe_multiple_items_substring_of_other",
+      "evidence": "def probe_multiple_items_substring_of_other():\n    \"\"\"R5: one item is a substring of another, shorter given first.\"\"\"\n    return _invoke(\n        _cb_cmd(lambda v: \"|\".join(v), multiple=True),\n        [\"--s\", \"b\", \"--s\", \"abc\", \"--s\", \"bc\"],\n    )"
+     },
+     {
+      "number": 2,
+      "route": "add-test",
+      "requirements": [],
+      "detail": "a wrong version passes every hidden test (src/click/core.py line 2227: True -> False); probes that expose it: probe_multiple_items_substring_of_other",
+      "evidence": "def probe_multiple_items_substring_of_other():\n    \"\"\"R5: one item is a substring of another, shorter given first.\"\"\"\n    return _invoke(\n        _cb_cmd(lambda v: \"|\".join(v), multiple=True),\n        [\"--s\", \"b\", \"--s\", \"abc\", \"--s\", \"bc\"],\n    )"
+     },
+     {
+      "number": 3,
+      "route": "add-test",
+      "requirements": [
+       5
+      ],
+      "detail": "a wrong version passes every hidden test (Items are replaced shortest first, so a shorter item breaks up a longer one that contains it.); probes that expose it: probe_multiple_items_substring_of_other",
+      "evidence": "def probe_multiple_items_substring_of_other():\n    \"\"\"R5: one item is a substring of another, shorter given first.\"\"\"\n    return _invoke(\n        _cb_cmd(lambda v: \"|\".join(v), multiple=True),\n        [\"--s\", \"b\", \"--s\", \"abc\", \"--s\", \"bc\"],\n    )"
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "added test_multiple_substring_item_given_first_longest_first for R5 (items b, abc, bc: shorter item given first must not break up longer ones)"
+     },
+     {
+      "order": 2,
+      "action": "same probe as order 1; covered by test_multiple_substring_item_given_first_longest_first, plus test_nargs_substring_item_given_first_longest_first for the nargs>1 path"
+     },
+     {
+      "order": 3,
+      "action": "covered by test_multiple_substring_item_given_first_longest_first and test_nargs_substring_item_given_first_longest_first (R5 longest item first)"
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "kind": "strengthen"
+  }
+ ],
+ "undone": []
+}

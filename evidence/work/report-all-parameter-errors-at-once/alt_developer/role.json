@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "report-all-parameter-errors-at-once",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "6142a5d779e0c436ddd72516a03d2a24797ee16bfb31902e09e594dddde0d444",
+  "instruction.md": "574f70ba53e39050185827cc4b4ead94df8f95ad9ee2ed759122072a36a5b35f"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 2
+}

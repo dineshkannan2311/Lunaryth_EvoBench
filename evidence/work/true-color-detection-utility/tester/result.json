@@ -1,0 +1,181 @@
+{
+ "mode": "api",
+ "test_file": "import pytest\nimport os\n\n\ndef test_r1_r2_no_color_set():\n    \"\"\"R1, R2: NO_COLOR non-empty (after stripping whitespace) returns False regardless of other vars.\"\"\"\n    from click import true_color_supported\n    assert true_color_supported(env={'NO_COLOR': '1', 'COLORTERM': 'truecolor'}) is False\n    assert true_color_supported(env={'NO_COLOR': 'yes', 'TERM': 'xterm-direct'}) is False\n    # R2: non-empty after stripping whitespace\n    assert true_color_supported(env={'NO_COLOR': ' '}) is False  # whitespace only -> empty after strip -> not non-empty -> should not trigger NO_COLOR\n    assert true_color_supported(env={'NO_COLOR': '0'}) is False\n    # Additional tests for R2 clarification: surrounding whitespace stripped, non-empty only if at least one non-whitespace character\n    assert true_color_supported(env={'NO_COLOR': '  \\t  '}) is False  # all whitespace -> empty after strip -> NO_COLOR not considered set\n    assert true_color_supported(env={'NO_COLOR': '  a  '}) is False  # non-empty after strip -> NO_COLOR triggers\n    assert true_color_supported(env={'NO_COLOR': '\\t\\n\\r'}) is False  # all whitespace -> empty after strip\n\n\ndef test_r3_colorterm_truecolor():\n    \"\"\"R3: COLORTERM is 'truecolor' or '24bit' (case-insensitive, spaces stripped) returns True.\"\"\"\n    from click import true_color_supported\n    assert true_color_supported(env={'COLORTERM': 'truecolor'}) is True\n    assert true_color_supported(env={'COLORTERM': 'TrueColor'}) is True\n    assert true_color_supported(env={'COLORTERM': 'TRUECOLOR'}) is True\n    assert true_color_supported(env={'COLORTERM': '24bit'}) is True\n    assert true_color_supported(env={'COLORTERM': '24Bit'}) is True\n    assert true_color_supported(env={'COLORTERM': '  truecolor  '}) is True\n    assert true_color_supported(env={'COLORTERM': '\\t24bit\\t'}) is True\n\n\ndef test_r4_term_contains_or_ends():\n    \"\"\"R4: TERM contains 'truecolor' or '24bit' (case-insensitive) or ends with '-direct' (case-insensitive) returns True.\"\"\"\n    from click import true_color_supported\n    # Contains truecolor or 24bit (case-insensitive)\n    assert true_color_supported(env={'TERM': 'xterm-truecolor'}) is True\n    assert true_color_supported(env={'TERM': 'xterm-24bit'}) is True\n    assert true_color_supported(env={'TERM': 'screen-24bit'}) is True\n    assert true_color_supported(env={'TERM': 'TrueColor'}) is True\n    assert true_color_supported(env={'TERM': '24BIT'}) is True\n    # Ends with -direct (case-insensitive)\n    assert true_color_supported(env={'TERM': 'xterm-direct'}) is True\n    assert true_color_supported(env={'TERM': 'xterm-DIRECT'}) is True\n    assert true_color_supported(env={'TERM': 'xterm-Direct'}) is True\n    # Negative\n    assert true_color_supported(env={'TERM': 'xterm-256color'}) is False\n    # Additional tests for R4 clarifications: substring anywhere, not just at start\n    assert true_color_supported(env={'TERM': 'mytruecolorterm'}) is True\n    assert true_color_supported(env={'TERM': 'some-24bit-term'}) is True\n    # -direct must be at the end\n    assert true_color_supported(env={'TERM': 'xterm-direct-suffix'}) is False\n\n\ndef test_r5_other_cases_return_false():\n    \"\"\"R5: In every other case, including when none of these variables is set, returns False.\"\"\"\n    from click import true_color_supported\n    assert true_color_supported(env={}) is False\n    assert true_color_supported(env={'COLORTERM': 'yes', 'TERM': 'xterm-256color'}) is False\n    assert true_color_supported(env={'TERM': 'xterm'}) is False\n    assert true_color_supported(env={'COLORTERM': ''}) is False\n    assert true_color_supported(env={'NO_COLOR': ''}) is False  # empty string -> not non-empty -> NO_COLOR not triggered\n    assert true_color_supported(env={'COLORTERM': 'truecolor', 'NO_COLOR': ''}) is True  # NO_COLOR empty -> not triggered\n\n\ndef test_r6_no_side_effects():\n    \"\"\"R6: Does not look at whether the output is a terminal, does not change any environment variable or global state, and does not raise for any string values.\"\"\"\n    from click import true_color_supported\n    # No raise for any string values\n    true_color_supported(env={'COLORTERM': '\\x00'})\n    true_color_supported(env={'TERM': '\\x00'})\n    true_color_supported(env={'NO_COLOR': '\\x00'})\n    # Does not change os.environ\n    old = os.environ.copy()\n    true_color_supported(env={'COLORTERM': 'truecolor'})\n    assert os.environ == old\n\n\ndef test_r1_empty_env_mapping_does_not_read_os_environ(monkeypatch):\n    \"\"\"R1: An empty env mapping is used as given; os.environ is not read.\"\"\"\n    from click import true_color_supported\n    monkeypatch.delenv('NO_COLOR', raising=False)\n    monkeypatch.setenv('COLORTERM', 'truecolor')\n    monkeypatch.setenv('TERM', 'xterm-direct')\n    assert true_color_supported(env={}) is False\n    # And a given env with NO_COLOR is not overridden by os.environ either.\n    monkeypatch.setenv('NO_COLOR', '1')\n    assert true_color_supported(env={'COLORTERM': '24bit'}) is True\n\n\ndef test_r6_does_not_add_environment_variables(monkeypatch):\n    \"\"\"R6: Reading the environment does not add or change any variable, in os.environ or in env.\"\"\"\n    from click import true_color_supported\n    for name in ('COLORTERM', 'TERM', 'NO_COLOR'):\n        monkeypatch.delenv(name, raising=False)\n    before = dict(os.environ)\n    assert true_color_supported() is False\n    assert 'COLORTERM' not in os.environ\n    assert 'TERM' not in os.environ\n    assert 'NO_COLOR' not in os.environ\n    assert dict(os.environ) == before\n    given = {}\n    assert true_color_supported(env=given) is False\n    assert given == {}\n    given2 = {'TERM': 'xterm'}\n    assert true_color_supported(env=given2) is False\n    assert given2 == {'TERM': 'xterm'}\n\n\ndef test_r7_existing_behavior_unchanged():\n    \"\"\"R7: Existing behaviour of click is unchanged.\"\"\"\n    import click\n    # Just ensure that the new function exists and can be called without breaking existing imports\n    assert hasattr(click, 'true_color_supported')\n    # Call with default env=None to ensure it reads os.environ\n    try:\n        click.true_color_supported()\n    except Exception:\n        pytest.fail(\"true_color_supported() raised an exception unexpectedly\")\n\n\ndef test_example1():\n    \"\"\"Example 1: Decisions from a given environment.\"\"\"\n    from click import true_color_supported\n    assert true_color_supported(env={'COLORTERM': 'TrueColor'}) is True\n    assert true_color_supported(env={'TERM': 'xterm-24bit'}) is True\n    assert true_color_supported(env={'TERM': 'xterm-direct'}) is True\n    assert true_color_supported(env={'COLORTERM': 'truecolor', 'NO_COLOR': '1'}) is False\n    assert true_color_supported(env={'COLORTERM': 'yes', 'TERM': 'xterm-256color'}) is False\n    assert true_color_supported(env={}) is False\n\n\ndef test_example2(monkeypatch):\n    \"\"\"Example 2: Without env it reads os.environ.\"\"\"\n    from click import true_color_supported\n    monkeypatch.delenv('NO_COLOR', raising=False)\n    monkeypatch.setenv('COLORTERM', '24bit')\n    assert true_color_supported() is True\n\n\ndef test_r2_spaces_only_no_color_is_ignored():\n    \"\"\"R2: a NO_COLOR value that is only whitespace counts as empty, so the other variables decide.\"\"\"\n    from click import true_color_supported\n    assert true_color_supported(env={'NO_COLOR': '  ', 'COLORTERM': 'truecolor'}) is True\n    assert true_color_supported(env={'NO_COLOR': '\t', 'TERM': 'xterm-direct'}) is True\n    assert true_color_supported(env={'NO_COLOR': ' 1 ', 'COLORTERM': 'truecolor'}) is False\n",
+ "probes": "import os\nimport click\nfrom click.testing import CliRunner\n\n\ndef probe_no_color_overrides_all():\n    \"\"\"R2: NO_COLOR set to non-empty overrides COLORTERM and TERM.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '1', 'COLORTERM': 'truecolor', 'TERM': 'xterm-direct'})\n\n\ndef probe_colorterm_24bit_spaces():\n    \"\"\"R3: COLORTERM '  24bit  ' with spaces.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': '  24bit  '})\n\n\ndef probe_colorterm_truecolor_mixed_case():\n    \"\"\"R3: COLORTERM 'TrueColor' mixed case.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': 'TrueColor'})\n\n\ndef probe_term_ends_direct():\n    \"\"\"R4: TERM ends with '-direct'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-direct'})\n\n\ndef probe_term_contains_truecolor():\n    \"\"\"R4: TERM contains 'truecolor'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-truecolor'})\n\n\ndef probe_term_contains_24bit():\n    \"\"\"R4: TERM contains '24bit'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'screen-24bit'})\n\n\ndef probe_term_contains_24bit_case_insensitive():\n    \"\"\"R4: TERM contains '24BIT' uppercase.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-24BIT'})\n\n\ndef probe_term_ends_direct_case_insensitive():\n    \"\"\"R4: TERM ends with '-DIRECT' uppercase.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-DIRECT'})\n\n\ndef probe_no_variables_set():\n    \"\"\"R5: No relevant variables set.\"\"\"\n    return click.true_color_supported(env={})\n\n\ndef probe_colorterm_empty():\n    \"\"\"R5: COLORTERM empty string.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': ''})\n\n\ndef probe_no_color_empty():\n    \"\"\"R5: NO_COLOR empty string.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': ''})\n\n\ndef probe_term_irrelevant():\n    \"\"\"R5: TERM set to irrelevant value.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-256color'})\n\n\ndef probe_colorterm_yes_term_irrelevant():\n    \"\"\"R5: COLORTERM 'yes', TERM irrelevant.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': 'yes', 'TERM': 'xterm-256color'})\n\n\ndef probe_no_color_set_to_0():\n    \"\"\"R2: NO_COLOR set to '0' (non-empty) returns False.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '0', 'COLORTERM': 'truecolor'})\n\n\ndef probe_no_color_set_to_false():\n    \"\"\"R2: NO_COLOR set to 'false' (non-empty) returns False.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': 'false', 'TERM': 'xterm-direct'})\n\n\ndef probe_colorterm_truecolor_with_no_color_empty():\n    \"\"\"R2, R3: NO_COLOR empty, COLORTERM truecolor -> True.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '', 'COLORTERM': 'truecolor'})\n\n\ndef probe_term_direct_with_no_color_unset():\n    \"\"\"R4: TERM direct, NO_COLOR not set -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-direct'})\n\n\ndef probe_colorterm_24bit_with_spaces_and_tabs():\n    \"\"\"R3: COLORTERM with leading/trailing whitespace.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': '\\t 24bit \\t'})\n\n\ndef probe_term_contains_truecolor_with_underscore():\n    \"\"\"R4: TERM contains 'truecolor' with underscore? e.g., 'xterm_truecolor'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm_truecolor'})\n\n\ndef probe_term_contains_24bit_with_dash():\n    \"\"\"R4: TERM contains '-24bit'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-24bit'})\n\n\ndef probe_term_ends_direct_with_extra():\n    \"\"\"R4: TERM ends with '-direct' but has extra after? e.g., 'xterm-direct-something'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-direct-something'})\n\n\ndef probe_term_contains_truecolor_as_substring():\n    \"\"\"R4: TERM contains 'truecolor' as substring, e.g., 'truecolorful'.\"\"\"\n    return click.true_color_supported(env={'TERM': 'truecolorful'})\n\n\ndef probe_term_contains_24bit_as_substring():\n    \"\"\"R4: TERM contains '24bit' as substring, e.g., '24bitmap'.\"\"\"\n    return click.true_color_supported(env={'TERM': '24bitmap'})\n\n\ndef probe_no_color_set_to_space():\n    \"\"\"R2: NO_COLOR set to space ' ' (non-empty) returns False.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': ' ', 'COLORTERM': 'truecolor'})\n\n\ndef probe_no_color_set_to_tab():\n    \"\"\"R2: NO_COLOR set to tab '\\t' (non-empty) returns False.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '\\t', 'TERM': 'xterm-direct'})\n\n\ndef probe_colorterm_truecolor_no_color_unset():\n    \"\"\"R3: COLORTERM truecolor, NO_COLOR not set -> True.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': 'truecolor'})\n\n\ndef probe_term_contains_truecolor_no_color_unset():\n    \"\"\"R4: TERM contains truecolor, NO_COLOR not set -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-truecolor'})\n\n\ndef probe_term_ends_direct_no_color_unset():\n    \"\"\"R4: TERM ends with -direct, NO_COLOR not set -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-direct'})\n\n\ndef probe_colorterm_24bit_no_color_unset():\n    \"\"\"R3: COLORTERM 24bit, NO_COLOR not set -> True.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': '24bit'})\n\n\ndef probe_term_contains_24bit_no_color_unset():\n    \"\"\"R4: TERM contains 24bit, NO_COLOR not set -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-24bit'})\n\n\ndef probe_no_color_set_to_non_empty_other_vars_unset():\n    \"\"\"R2: NO_COLOR non-empty, other vars unset -> False.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '1'})\n\n\ndef probe_all_vars_unset():\n    \"\"\"R5: No env vars at all -> False.\"\"\"\n    return click.true_color_supported(env={})\n\n\ndef probe_colorterm_truecolor_term_irrelevant():\n    \"\"\"R3: COLORTERM truecolor, TERM irrelevant -> True.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': 'truecolor', 'TERM': 'xterm'})\n\n\ndef probe_colorterm_24bit_term_irrelevant():\n    \"\"\"R3: COLORTERM 24bit, TERM irrelevant -> True.\"\"\"\n    return click.true_color_supported(env={'COLORTERM': '24bit', 'TERM': 'xterm'})\n\n\ndef probe_term_contains_truecolor_colorterm_irrelevant():\n    \"\"\"R4: TERM contains truecolor, COLORTERM irrelevant -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-truecolor', 'COLORTERM': 'yes'})\n\n\ndef probe_term_ends_direct_colorterm_irrelevant():\n    \"\"\"R4: TERM ends with -direct, COLORTERM irrelevant -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-direct', 'COLORTERM': 'yes'})\n\n\ndef probe_term_contains_24bit_colorterm_irrelevant():\n    \"\"\"R4: TERM contains 24bit, COLORTERM irrelevant -> True.\"\"\"\n    return click.true_color_supported(env={'TERM': 'xterm-24bit', 'COLORTERM': 'yes'})\n\n\ndef probe_no_color_overrides_colorterm_only():\n    \"\"\"R2: NO_COLOR non-empty overrides COLORTERM.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '1', 'COLORTERM': 'truecolor'})\n\n\ndef probe_no_color_overrides_term_only():\n    \"\"\"R2: NO_COLOR non-empty overrides TERM.\"\"\"\n    return click.true_color_supported(env={'NO_COLOR': '1', 'TERM': 'xterm-direct'})\n",
+ "ambiguities": [
+  {
+   "requirements": [
+    4
+   ],
+   "question": "R4 does not say whether surrounding whitespace in TERM is ignored (e.g. 'xterm-direct ' ends with a space, not '-direct')."
+  },
+  {
+   "requirements": [
+    1
+   ],
+   "question": "R1 does not say what happens for a non-dict mapping or env values that are not strings."
+  }
+ ],
+ "coverage": {
+  "R1": [
+   "test_r1_r2_no_color_set",
+   "test_r1_empty_env_mapping_does_not_read_os_environ"
+  ],
+  "R2": [
+   "test_r1_r2_no_color_set",
+   "test_r2_spaces_only_no_color_is_ignored"
+  ],
+  "R3": [
+   "test_r3_colorterm_truecolor"
+  ],
+  "R4": [
+   "test_r4_term_contains_or_ends"
+  ],
+  "R5": [
+   "test_r5_other_cases_return_false"
+  ],
+  "R6": [
+   "test_r6_no_side_effects",
+   "test_r6_does_not_add_environment_variables"
+  ],
+  "R7": [
+   "test_r7_existing_behavior_unchanged"
+  ]
+ },
+ "probe_tags": {
+  "probe_no_color_overrides_all": [
+   2
+  ],
+  "probe_colorterm_24bit_spaces": [
+   3
+  ],
+  "probe_colorterm_truecolor_mixed_case": [
+   3
+  ],
+  "probe_term_ends_direct": [
+   4
+  ],
+  "probe_term_contains_truecolor": [
+   4
+  ],
+  "probe_term_contains_24bit": [
+   4
+  ],
+  "probe_term_contains_24bit_case_insensitive": [
+   4
+  ],
+  "probe_term_ends_direct_case_insensitive": [
+   4
+  ],
+  "probe_no_variables_set": [
+   5
+  ],
+  "probe_colorterm_empty": [
+   5
+  ],
+  "probe_no_color_empty": [
+   5
+  ],
+  "probe_term_irrelevant": [
+   5
+  ],
+  "probe_colorterm_yes_term_irrelevant": [
+   5
+  ],
+  "probe_no_color_set_to_0": [
+   2
+  ],
+  "probe_no_color_set_to_false": [
+   2
+  ],
+  "probe_colorterm_truecolor_with_no_color_empty": [
+   2,
+   3
+  ],
+  "probe_term_direct_with_no_color_unset": [
+   4
+  ],
+  "probe_colorterm_24bit_with_spaces_and_tabs": [
+   3
+  ],
+  "probe_term_contains_truecolor_with_underscore": [
+   4
+  ],
+  "probe_term_contains_24bit_with_dash": [
+   4
+  ],
+  "probe_term_ends_direct_with_extra": [
+   4
+  ],
+  "probe_term_contains_truecolor_as_substring": [
+   4
+  ],
+  "probe_term_contains_24bit_as_substring": [
+   4
+  ],
+  "probe_no_color_set_to_space": [
+   2
+  ],
+  "probe_no_color_set_to_tab": [
+   2
+  ],
+  "probe_colorterm_truecolor_no_color_unset": [
+   3
+  ],
+  "probe_term_contains_truecolor_no_color_unset": [
+   4
+  ],
+  "probe_term_ends_direct_no_color_unset": [
+   4
+  ],
+  "probe_colorterm_24bit_no_color_unset": [
+   3
+  ],
+  "probe_term_contains_24bit_no_color_unset": [
+   4
+  ],
+  "probe_no_color_set_to_non_empty_other_vars_unset": [
+   2
+  ],
+  "probe_all_vars_unset": [
+   5
+  ],
+  "probe_colorterm_truecolor_term_irrelevant": [
+   3
+  ],
+  "probe_colorterm_24bit_term_irrelevant": [
+   3
+  ],
+  "probe_term_contains_truecolor_colorterm_irrelevant": [
+   4
+  ],
+  "probe_term_ends_direct_colorterm_irrelevant": [
+   4
+  ],
+  "probe_term_contains_24bit_colorterm_irrelevant": [
+   4
+  ],
+  "probe_no_color_overrides_colorterm_only": [
+   2
+  ],
+  "probe_no_color_overrides_term_only": [
+   2
+  ]
+ },
+ "record": {
+  "agent": "tester",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": true,
+    "input_tokens": 12816,
+    "output_tokens": 4130,
+    "reused": false
+   }
+  ]
+ }
+}

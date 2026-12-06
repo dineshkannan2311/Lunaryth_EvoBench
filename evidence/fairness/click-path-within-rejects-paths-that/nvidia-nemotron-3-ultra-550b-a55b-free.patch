@@ -1,0 +1,78 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..6520ff2 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1115,6 +1115,8 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         allow_dash: bool = False,
+         path_type: type[_PathT_co] | None = None,
+         executable: bool = False,
++        *,
++        within: str | os.PathLike[str] | None = None,
+     ) -> None:
+         self.exists = exists
+         self.file_okay = file_okay
+@@ -1125,6 +1127,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         self.resolve_path = resolve_path
+         self.allow_dash = allow_dash
+         self.type: type[_PathT_co] | None = path_type
++        self.within: str | os.PathLike[str] | None = within
+ 
+         if self.file_okay and not self.dir_okay:
+             self.name = _("file")
+@@ -1134,7 +1137,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             self.name = _("path")
+ 
+     def to_info_dict(self) -> PathInfoDict:
+-        return {
++        info = {
+             "exists": self.exists,
+             "file_okay": self.file_okay,
+             "dir_okay": self.dir_okay,
+@@ -1143,6 +1146,9 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             "allow_dash": self.allow_dash,
+             **super().to_info_dict(),
+         }
++        if self.within is not None:
++            info["within"] = os.fspath(self.within)
++        return info
+ 
+     def coerce_path_result(self, value: str | os.PathLike[str]) -> _PathT_co:
+         path_type: type[t.Any] | None = self.type
+@@ -1170,7 +1176,36 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         is_dash = self.file_okay and self.allow_dash and rv == dash
+ 
+         if not is_dash:
+-            if self.resolve_path:
++            # Resolve the value to its real absolute path
++            if isinstance(rv, bytes):
++                rv = os.fsdecode(rv)
++            
++            if self.within is not None:
++                # Resolve base directory
++                base = os.path.realpath(self.within)
++                # Resolve value: relative paths are joined to base, absolute used as-is
++                if not os.path.isabs(rv):
++                    rv = os.path.join(base, rv)
++                rv = os.path.realpath(rv)
++                
++                # Check if rv is within base
++                try:
++                    common = os.path.commonpath([rv, base])
++                except ValueError:
++                    # Different drives on Windows
++                    common = None
++                
++                if common != base:
++                    self.fail(
++                        _("{name} {value!r} is outside the allowed directory {within!r}.").format(
++                            name=self.name.title(),
++                            value=format_filename(value),
++                            within=format_filename(self.within),
++                        ),
++                        param,
++                        ctx,
++                    )
++            elif self.resolve_path:
+                 rv = os.path.realpath(rv)
+ 
+             try:

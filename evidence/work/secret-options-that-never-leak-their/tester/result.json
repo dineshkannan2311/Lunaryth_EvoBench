@@ -1,0 +1,185 @@
+{
+ "mode": "workspace",
+ "test_file": "import warnings\n\nimport click\nfrom click.testing import CliRunner\n\n\ndef _run(cli, args=(), **kwargs):\n    return CliRunner().invoke(cli, list(args), **kwargs)\n\n\ndef test_secret_parameter_default_false():\n    \"\"\"R1: Option accepts secret, defaults to False, stored as attribute.\"\"\"\n    opt = click.Option([\"--token\"])\n    assert opt.secret is False\n    opt2 = click.Option([\"--token\"], secret=True)\n    assert opt2.secret is True\n    opt3 = click.Option([\"--token\"], secret=False)\n    assert opt3.secret is False\n\n\ndef test_example_help_hides_default():\n    \"\"\"R2: example - default hidden in help even with show_default=True.\"\"\"\n\n    @click.command()\n    @click.option(\n        \"--token\", default=\"abc123\", show_default=True, secret=True, help=\"API token.\"\n    )\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--help\"])\n    assert result.exit_code == 0\n    assert result.output == (\n        \"Usage: cli [OPTIONS]\\n\"\n        \"\\n\"\n        \"Options:\\n\"\n        \"  --token TEXT  API token.\\n\"\n        \"  --help        Show this message and exit.\\n\"\n    )\n\n\ndef test_help_hides_string_show_default():\n    \"\"\"R2: a string show_default is not shown for a secret option.\"\"\"\n\n    @click.command()\n    @click.option(\n        \"--token\", default=\"abc123\", show_default=\"the usual\", secret=True, help=\"T.\"\n    )\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--help\"])\n    assert result.exit_code == 0\n    assert \"default\" not in result.output\n    assert \"the usual\" not in result.output\n    assert \"abc123\" not in result.output\n    assert \"--token TEXT\" in result.output\n\n\ndef test_help_hides_context_show_default():\n    \"\"\"R2: Context.show_default=True does not show a secret option's default.\"\"\"\n\n    @click.command(context_settings={\"show_default\": True})\n    @click.option(\"--token\", default=\"abc123\", secret=True, help=\"T.\")\n    @click.option(\"--name\", default=\"bob\", help=\"N.\", secret=False)\n    def cli(token, name):\n        pass\n\n    result = _run(cli, [\"--help\"])\n    assert result.exit_code == 0\n    assert \"abc123\" not in result.output\n    assert \"[default: bob]\" in result.output\n    token_line = [ln for ln in result.output.splitlines() if \"--token\" in ln][0]\n    assert \"default\" not in token_line\n\n\ndef test_help_show_envvar_without_default():\n    \"\"\"R3, R2: env var name shown, default and env value never shown.\"\"\"\n\n    @click.command()\n    @click.option(\n        \"--token\",\n        default=\"abc123\",\n        show_default=True,\n        envvar=\"MY_TOKEN\",\n        show_envvar=True,\n        secret=True,\n        help=\"API token.\",\n    )\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--help\"], env={\"MY_TOKEN\": \"zq9secretvalue\"})\n    assert result.exit_code == 0\n    assert \"[env var: MY_TOKEN]\" in result.output\n    assert \"abc123\" not in result.output\n    assert \"zq9secretvalue\" not in result.output\n    assert \"default\" not in result.output\n\n\ndef test_example_conversion_error_hidden():\n    \"\"\"R4: example - conversion error does not echo the secret value.\"\"\"\n\n    @click.command()\n    @click.option(\"--port\", type=int, secret=True)\n    def cli(port):\n        pass\n\n    result = _run(cli, [\"--port\", \"abc\"])\n    assert result.exit_code == 2\n    assert result.output == (\n        \"Usage: cli [OPTIONS]\\n\"\n        \"Try 'cli --help' for help.\\n\"\n        \"\\n\"\n        \"Error: Invalid value for '--port': '****' is not a valid integer.\\n\"\n    )\n\n\ndef test_callback_error_hidden():\n    \"\"\"R4: BadParameter from a callback has the raw value replaced.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(f\"token {value} is revoked\")\n\n    @click.command()\n    @click.option(\"--token\", secret=True, callback=check)\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--token\", \"s3cr3t\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--token': token **** is revoked\" in result.output\n    assert \"s3cr3t\" not in result.output\n\n\ndef test_envvar_error_hidden():\n    \"\"\"R4, R6: value from env var is hidden; the env var hint is unchanged.\"\"\"\n\n    @click.command()\n    @click.option(\n        \"--port\", type=int, envvar=\"PORT_ENV\", show_envvar=True, secret=True\n    )\n    def cli(port):\n        pass\n\n    result = _run(cli, [], env={\"PORT_ENV\": \"zzq\"})\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port' (env var: 'PORT_ENV'): \"\n        \"'****' is not a valid integer.\" in result.output\n    )\n    assert \"zzq\" not in result.output\n\n\ndef test_default_map_error_hidden():\n    \"\"\"R4: value from default_map is hidden.\"\"\"\n\n    @click.command(context_settings={\"default_map\": {\"port\": \"zzq\"}})\n    @click.option(\"--port\", type=int, secret=True)\n    def cli(port):\n        pass\n\n    result = _run(cli, [])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port': '****' is not a valid integer.\"\n        in result.output\n    )\n    assert \"zzq\" not in result.output\n\n\ndef test_default_error_hidden():\n    \"\"\"R4: an invalid string default is hidden in the error.\"\"\"\n\n    @click.command()\n    @click.option(\"--port\", type=int, default=\"zzq\", secret=True)\n    def cli(port):\n        pass\n\n    result = _run(cli, [])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port': '****' is not a valid integer.\"\n        in result.output\n    )\n    assert \"zzq\" not in result.output\n\n\ndef test_non_string_default_uses_str():\n    \"\"\"R4: a non-string default's raw value is its str().\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(f\"{value} is too small\")\n\n    @click.command()\n    @click.option(\"--level\", type=int, default=7, secret=True, callback=check)\n    def cli(level):\n        pass\n\n    result = _run(cli, [])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--level': **** is too small\" in result.output\n\n\ndef test_prompt_value_hidden_in_callback_error():\n    \"\"\"R4, R9: a value typed at the prompt is hidden in a callback error.\"\"\"\n    seen = {}\n\n    def check(ctx, param, value):\n        if value == \"hunter2\":\n            raise click.BadParameter(f\"{value} rejected\")\n        return value\n\n    @click.command()\n    @click.option(\"--token\", prompt=True, secret=True, callback=check)\n    def cli(token):\n        seen[\"token\"] = token\n\n    result = _run(cli, [], input=\"hunter2\\nfine\\n\")\n    assert result.exit_code == 0\n    assert \"Error: **** rejected\" in result.output\n    assert \"hunter2 rejected\" not in result.output\n    assert seen[\"token\"] == \"fine\"\n\n\ndef test_prompt_conversion_error_hidden():\n    \"\"\"R4, R9: a bad value typed at the prompt is hidden in the conversion error.\"\"\"\n    seen = {}\n\n    @click.command()\n    @click.option(\"--port\", type=int, prompt=True, secret=True)\n    def cli(port):\n        seen[\"port\"] = port\n\n    result = _run(cli, [], input=\"zzq\\n5\\n\")\n    assert result.exit_code == 0\n    assert \"Error: '****' is not a valid integer.\" in result.output\n    assert \"'zzq' is not\" not in result.output\n    assert seen[\"port\"] == 5\n\n\ndef test_every_occurrence_replaced_case_sensitive():\n    \"\"\"R5: every occurrence replaced, case-sensitively.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(f\"{value} / {value} / {value.lower()}\")\n\n    @click.command()\n    @click.option(\"--token\", secret=True, callback=check)\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--token\", \"Qwerty\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--token': **** / **** / qwerty\" in result.output\n\n\ndef test_multiple_items_longest_first():\n    \"\"\"R5: multiple=True replaces each item, longest item first.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(\"bad: \" + \",\".join(value))\n\n    @click.command()\n    @click.option(\"--key\", multiple=True, secret=True, callback=check)\n    def cli(key):\n        pass\n\n    result = _run(cli, [\"--key\", \"ab\", \"--key\", \"abab\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--key': bad: ****,****\" in result.output\n    assert \"ab\" not in result.output.split(\"Error:\")[1].split(\":\", 1)[1]\n\n\ndef test_multiple_conversion_error_hidden():\n    \"\"\"R5, R4: a multiple option conversion error hides the item.\"\"\"\n\n    @click.command()\n    @click.option(\"--num\", type=int, multiple=True, secret=True)\n    def cli(num):\n        pass\n\n    result = _run(cli, [\"--num\", \"1\", \"--num\", \"xy\"])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--num': '****' is not a valid integer.\"\n        in result.output\n    )\n    assert \"xy\" not in result.output\n\n\ndef test_nargs_conversion_error_hidden():\n    \"\"\"R5, R4: an nargs=2 option conversion error hides the item.\"\"\"\n\n    @click.command()\n    @click.option(\"--pair\", type=int, nargs=2, secret=True)\n    def cli(pair):\n        pass\n\n    result = _run(cli, [\"--pair\", \"1\", \"xy\"])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--pair': '****' is not a valid integer.\"\n        in result.output\n    )\n    assert \"xy\" not in result.output\n\n\ndef test_empty_item_skipped():\n    \"\"\"R5: an empty item is skipped, other items still replaced.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(\"bad [\" + \"|\".join(value) + \"]\")\n\n    @click.command()\n    @click.option(\"--key\", multiple=True, secret=True, callback=check)\n    def cli(key):\n        pass\n\n    result = _run(cli, [\"--key\", \"\", \"--key\", \"zz\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--key': bad [|****]\" in result.output\n\n\ndef test_empty_value_leaves_message():\n    \"\"\"R5: an empty raw value leaves the message unchanged.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(\"must not be empty\")\n\n    @click.command()\n    @click.option(\"--token\", secret=True, callback=check)\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--token\", \"\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--token': must not be empty\" in result.output\n    assert \"****\" not in result.output\n\n\ndef test_param_hint_unchanged():\n    \"\"\"R6: the param hint is not changed even if it contains the value.\"\"\"\n\n    @click.command()\n    @click.option(\"--port\", type=int, secret=True)\n    def cli(port):\n        pass\n\n    result = _run(cli, [\"--port\", \"port\"])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port': '****' is not a valid integer.\"\n        in result.output\n    )\n\n\ndef test_non_secret_error_unchanged():\n    \"\"\"R7: errors for secret=False options are unchanged.\"\"\"\n\n    @click.command()\n    @click.option(\"--port\", type=int, secret=False)\n    def cli(port):\n        pass\n\n    result = _run(cli, [\"--port\", \"abc\"])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port': 'abc' is not a valid integer.\"\n        in result.output\n    )\n\n\ndef test_missing_parameter_unchanged():\n    \"\"\"R7: MissingParameter for a secret option is unchanged.\"\"\"\n\n    @click.command()\n    @click.option(\"--token\", required=True, secret=True)\n    def cli(token):\n        pass\n\n    result = _run(cli, [])\n    assert result.exit_code == 2\n    assert result.output == (\n        \"Usage: cli [OPTIONS]\\n\"\n        \"Try 'cli --help' for help.\\n\"\n        \"\\n\"\n        \"Error: Missing option '--token'.\\n\"\n    )\n\n\ndef test_other_error_type_unchanged():\n    \"\"\"R7: a UsageError (not BadParameter) from a callback is unchanged.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.UsageError(f\"usage problem with {value}\")\n\n    @click.command()\n    @click.option(\"--token\", secret=True, callback=check)\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--token\", \"s3cr3t\"])\n    assert result.exit_code == 2\n    assert \"Error: usage problem with s3cr3t\" in result.output\n\n\ndef test_example_info_dict():\n    \"\"\"R8: example - info dict hides default and marks secret.\"\"\"\n    opt = click.Option([\"--token\"], default=\"x\", secret=True)\n    d = opt.to_info_dict()\n    assert d[\"default\"] is None\n    assert d[\"secret\"] is True\n\n\ndef test_info_dict_non_secret_unchanged():\n    \"\"\"R8: non-secret info dict has no secret key and the same default.\"\"\"\n    opt = click.Option([\"--token\"], default=\"x\", secret=False)\n    d = opt.to_info_dict()\n    assert \"secret\" not in d\n    assert d[\"default\"] == \"x\"\n    plain = click.Option([\"--token\"], default=\"x\").to_info_dict()\n    assert d == plain\n\n\ndef test_info_dict_secret_same_other_keys():\n    \"\"\"R8: secret info dict differs from non-secret only in default and secret.\"\"\"\n    secret = click.Option([\"--token\"], default=\"x\", secret=True).to_info_dict()\n    plain = click.Option([\"--token\"], default=\"x\", secret=False).to_info_dict()\n    assert secret.pop(\"secret\") is True\n    assert secret.pop(\"default\") is None\n    plain.pop(\"default\")\n    assert secret == plain\n\n\ndef test_command_receives_real_value():\n    \"\"\"R9: the command gets the real converted value, same as Context.params.\"\"\"\n    seen = {}\n\n    @click.command()\n    @click.option(\"--port\", type=int, default=80, show_default=True, secret=True)\n    @click.pass_context\n    def cli(ctx, port):\n        seen[\"port\"] = port\n        seen[\"params\"] = dict(ctx.params)\n\n    result = _run(cli, [\"--port\", \"8080\"])\n    assert result.exit_code == 0\n    assert seen[\"port\"] == 8080\n    assert seen[\"params\"] == {\"port\": 8080}\n\n    result = _run(cli, [])\n    assert result.exit_code == 0\n    assert seen[\"port\"] == 80\n\n\ndef test_envvar_and_default_map_lookup_work():\n    \"\"\"R9: env var and default_map lookups still work for secret options.\"\"\"\n    seen = {}\n\n    @click.command(context_settings={\"default_map\": {\"key\": \"from-map\"}})\n    @click.option(\"--token\", envvar=\"MY_TOKEN\", secret=True)\n    @click.option(\"--key\", secret=True)\n    def cli(token, key):\n        seen[\"token\"] = token\n        seen[\"key\"] = key\n\n    result = _run(cli, [], env={\"MY_TOKEN\": \"env-value\"})\n    assert result.exit_code == 0\n    assert seen == {\"token\": \"env-value\", \"key\": \"from-map\"}\n\n\ndef test_prompt_shows_default_and_works():\n    \"\"\"R9: prompting works and the prompt text still shows the default.\"\"\"\n    seen = {}\n\n    @click.command()\n    @click.option(\"--token\", prompt=True, default=\"abc123\", secret=True)\n    def cli(token):\n        seen[\"token\"] = token\n\n    result = _run(cli, [], input=\"\\n\")\n    assert result.exit_code == 0\n    assert \"Token [abc123]: \" in result.output\n    assert seen[\"token\"] == \"abc123\"\n\n    result = _run(cli, [], input=\"other\\n\")\n    assert result.exit_code == 0\n    assert seen[\"token\"] == \"other\"\n\n\ndef test_plain_secret_option_no_warning_same_help():\n    \"\"\"R10: secret with no default/envvar/prompt: no warning, same help.\"\"\"\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"error\")\n\n        @click.command(\"cli\")\n        @click.option(\"--token\", secret=True, help=\"API token.\")\n        def secret_cli(token):\n            pass\n\n        @click.command(\"cli\")\n        @click.option(\"--token\", secret=False, help=\"API token.\")\n        def plain_cli(token):\n            pass\n\n        a = _run(secret_cli, [\"--help\"])\n        b = _run(plain_cli, [\"--help\"])\n    assert a.exit_code == 0\n    assert a.output == b.output\n    result = _run(secret_cli, [\"--token\", \"v\"])\n    assert result.exit_code == 0\n\n\ndef test_callable_default_raw_value_is_returned_value():\n    \"\"\"R4: for a callable default the raw value is str() of what it returns.\"\"\"\n\n    @click.command()\n    @click.option(\"--port\", type=int, default=lambda: \"zzq\", secret=True)\n    def cli(port):\n        pass\n\n    result = _run(cli, [])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port': '****' is not a valid integer.\"\n        in result.output\n    )\n    assert \"zzq\" not in result.output\n\n\ndef test_callable_default_non_string_return_value():\n    \"\"\"R4: a callable default returning a non-string is hidden via str().\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(f\"{value} is too small\")\n\n    @click.command()\n    @click.option(\"--level\", type=int, default=lambda: 4321, secret=True, callback=check)\n    def cli(level):\n        pass\n\n    result = _run(cli, [])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--level': **** is too small\" in result.output\n    assert \"4321\" not in result.output\n\n\ndef test_explicit_callback_param_hint_shown_as_given():\n    \"\"\"R6: an explicit param_hint from a callback is shown exactly as given.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(f\"{value} is revoked\", param_hint=f\"'{value}-hint'\")\n\n    @click.command()\n    @click.option(\"--token\", secret=True, callback=check)\n    def cli(token):\n        pass\n\n    result = _run(cli, [\"--token\", \"zzq\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for 'zzq-hint': **** is revoked\" in result.output\n\n\ndef test_envvar_multiple_items_split_before_replacement():\n    \"\"\"R5: env var items for a multiple option are replaced one by one after splitting.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(\"got \" + \" \".join(value))\n\n    @click.command()\n    @click.option(\"--key\", multiple=True, envvar=\"MY_KEYS\", secret=True, callback=check)\n    def cli(key):\n        pass\n\n    result = _run(cli, [], env={\"MY_KEYS\": \"aa bbb\"})\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--key': got **** ****\" in result.output\n    assert \"aa\" not in result.output.split(\"Error:\")[1]\n\n\ndef test_replacement_applies_inside_fixed_wording():\n    \"\"\"R5: a raw value occurring inside the fixed message wording is replaced too.\"\"\"\n\n    @click.command()\n    @click.option(\"--port\", type=int, secret=True)\n    def cli(port):\n        pass\n\n    result = _run(cli, [\"--port\", \"a\"])\n    assert result.exit_code == 2\n    assert (\n        \"Error: Invalid value for '--port': '****' is not **** v****lid integer.\\n\"\n        in result.output\n    )\n\n\ndef test_info_dict_flag_keeps_flag_value():\n    \"\"\"R8: for a secret flag only default changes; flag_value stays as before.\"\"\"\n    secret = click.Option(\n        [\"--debug\"], is_flag=True, default=True, secret=True\n    ).to_info_dict()\n    plain = click.Option([\"--debug\"], is_flag=True, default=True).to_info_dict()\n    assert secret[\"flag_value\"] == plain[\"flag_value\"]\n    assert secret.pop(\"secret\") is True\n    assert secret.pop(\"default\") is None\n    plain.pop(\"default\")\n    assert secret == plain\n\n\ndef test_multiple_substring_item_given_first_longest_first():\n    \"\"\"R5: a shorter item that is a substring of longer items, given first, does not break them up (longest first).\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(\"|\".join(value))\n\n    @click.command()\n    @click.option(\"--s\", multiple=True, secret=True, callback=check)\n    def cli(s):\n        pass\n\n    result = _run(cli, [\"--s\", \"b\", \"--s\", \"abc\", \"--s\", \"bc\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--s': ****|****|****\\n\" in result.output\n    assert \"a****c\" not in result.output\n\n\ndef test_nargs_substring_item_given_first_longest_first():\n    \"\"\"R5: for nargs>1 a shorter item given first does not break up a longer item containing it.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(\"|\".join(value))\n\n    @click.command()\n    @click.option(\"--s\", nargs=3, secret=True, callback=check)\n    def cli(s):\n        pass\n\n    result = _run(cli, [\"--s\", \"b\", \"abc\", \"bc\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--s': ****|****|****\\n\" in result.output\n    assert \"a****c\" not in result.output\n",
+ "probes": "import click\nfrom click.testing import CliRunner\n\n\ndef _invoke(cli, args, **kw):\n    r = CliRunner().invoke(cli, args, **kw)\n    return (r.exit_code, r.output)\n\n\ndef _cb_cmd(message_fn, **opt):\n    def check(ctx, param, value):\n        raise click.BadParameter(message_fn(value))\n\n    @click.command()\n    @click.option(\"--s\", secret=True, callback=check, **opt)\n    def cli(s):\n        pass\n\n    return cli\n\n\ndef probe_value_inside_fixed_words():\n    \"\"\"R5: raw value is a substring of the fixed message words.\"\"\"\n\n    @click.command()\n    @click.option(\"--n\", type=int, secret=True)\n    def cli(n):\n        pass\n\n    return _invoke(cli, [\"--n\", \"a\"])\n\n\ndef probe_value_is_star_text():\n    \"\"\"R5: raw value that is itself asterisks.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"got {v}!\"), [\"--s\", \"**\"])\n\n\ndef probe_overlapping_occurrences():\n    \"\"\"R5: overlapping occurrences of the raw value.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"x{v}a\"), [\"--s\", \"aa\"])\n\n\ndef probe_multiple_items_substring_of_other():\n    \"\"\"R5: one item is a substring of another, shorter given first.\"\"\"\n    return _invoke(\n        _cb_cmd(lambda v: \"|\".join(v), multiple=True),\n        [\"--s\", \"b\", \"--s\", \"abc\", \"--s\", \"bc\"],\n    )\n\n\ndef probe_multiple_empty_tuple_callback():\n    \"\"\"R5: multiple option with no items and a failing callback.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"none given {v!r}\", multiple=True), [])\n\n\ndef probe_nargs_tuple_callback():\n    \"\"\"R5: nargs=2 callback message joins both items.\"\"\"\n    return _invoke(\n        _cb_cmd(lambda v: f\"{v[0]}-{v[1]}\", nargs=2), [\"--s\", \"left\", \"right\"]\n    )\n\n\ndef probe_nargs_tuple_repr_in_message():\n    \"\"\"R5: nargs=2 message uses the repr of the tuple.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"pair {v!r}\", nargs=2), [\"--s\", \"k1\", \"k2\"])\n\n\ndef probe_default_int_callback():\n    \"\"\"R4: non-string default value with str() replacement.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"{v}+{v}\", type=int, default=42), [])\n\n\ndef probe_float_conversion_error():\n    \"\"\"R4: float type conversion error with secret.\"\"\"\n\n    @click.command()\n    @click.option(\"--f\", type=float, secret=True)\n    def cli(f):\n        pass\n\n    return _invoke(cli, [\"--f\", \"1.2.3\"])\n\n\ndef probe_choice_error():\n    \"\"\"R4: Choice conversion error with secret value.\"\"\"\n\n    @click.command()\n    @click.option(\"--c\", type=click.Choice([\"red\", \"blue\"]), secret=True)\n    def cli(c):\n        pass\n\n    return _invoke(cli, [\"--c\", \"green\"])\n\n\ndef probe_intrange_error():\n    \"\"\"R4: IntRange error with secret value.\"\"\"\n\n    @click.command()\n    @click.option(\"--r\", type=click.IntRange(0, 10), secret=True)\n    def cli(r):\n        pass\n\n    return _invoke(cli, [\"--r\", \"99\"])\n\n\ndef probe_envvar_error():\n    \"\"\"R4, R6: env var value conversion error.\"\"\"\n\n    @click.command()\n    @click.option(\"--n\", type=int, envvar=\"N_ENV\", secret=True)\n    def cli(n):\n        pass\n\n    return _invoke(cli, [], env={\"N_ENV\": \"nope\"})\n\n\ndef probe_envvar_multiple_error():\n    \"\"\"R4, R5: multiple option values from a space-split env var.\"\"\"\n\n    @click.command()\n    @click.option(\"--n\", type=int, multiple=True, envvar=\"N_ENV\", secret=True)\n    def cli(n):\n        pass\n\n    return _invoke(cli, [], env={\"N_ENV\": \"1 bad2\"})\n\n\ndef probe_default_map_error():\n    \"\"\"R4: default_map value conversion error.\"\"\"\n\n    @click.command(context_settings={\"default_map\": {\"n\": \"qq\"}})\n    @click.option(\"--n\", type=int, secret=True)\n    def cli(n):\n        pass\n\n    return _invoke(cli, [])\n\n\ndef probe_prompt_conversion_reprompt():\n    \"\"\"R9, R4: prompt with bad then good input on an int secret option.\"\"\"\n\n    @click.command()\n    @click.option(\"--n\", type=int, prompt=True, secret=True)\n    def cli(n):\n        click.echo(f\"n={n}\")\n\n    return _invoke(cli, [], input=\"bad\\n5\\n\")\n\n\ndef probe_prompt_default_shown():\n    \"\"\"R9: prompt text shows the default for a secret option.\"\"\"\n\n    @click.command()\n    @click.option(\"--t\", prompt=\"Token\", default=\"d3f\", secret=True)\n    def cli(t):\n        click.echo(t)\n\n    return _invoke(cli, [], input=\"\\n\")\n\n\ndef probe_help_show_default_string():\n    \"\"\"R2: string show_default on secret option.\"\"\"\n\n    @click.command()\n    @click.option(\"--t\", default=\"v\", show_default=\"custom\", secret=True)\n    def cli(t):\n        pass\n\n    return _invoke(cli, [\"--help\"])\n\n\ndef probe_help_envvar_list():\n    \"\"\"R3: several env var names with show_envvar.\"\"\"\n\n    @click.command()\n    @click.option(\n        \"--t\",\n        envvar=[\"A_ENV\", \"B_ENV\"],\n        show_envvar=True,\n        default=\"v\",\n        show_default=True,\n        secret=True,\n    )\n    def cli(t):\n        pass\n\n    return _invoke(cli, [\"--help\"])\n\n\ndef probe_help_auto_envvar():\n    \"\"\"R3: auto_envvar_prefix with show_envvar on a secret option.\"\"\"\n\n    @click.command(context_settings={\"auto_envvar_prefix\": \"APP\"})\n    @click.option(\"--t\", show_envvar=True, default=\"v\", show_default=True, secret=True)\n    def cli(t):\n        pass\n\n    return _invoke(cli, [\"--help\"])\n\n\ndef probe_help_required_secret():\n    \"\"\"R2, R10: required secret option with default shown setting.\"\"\"\n\n    @click.command()\n    @click.option(\"--t\", required=True, default=\"v\", show_default=True, secret=True)\n    def cli(t):\n        pass\n\n    return _invoke(cli, [\"--help\"])\n\n\ndef probe_help_flag_secret():\n    \"\"\"R2, R10: boolean flag marked secret with show_default.\"\"\"\n\n    @click.command()\n    @click.option(\"--v/--no-v\", default=True, show_default=True, secret=True)\n    def cli(v):\n        pass\n\n    return _invoke(cli, [\"--help\"])\n\n\ndef probe_info_dict_flag():\n    \"\"\"R8: info dict of a secret boolean flag.\"\"\"\n    d = click.Option([\"--v/--no-v\"], default=True, secret=True).to_info_dict()\n    return (d.get(\"default\"), d.get(\"secret\"), d.get(\"flag_value\"))\n\n\ndef probe_info_dict_no_default():\n    \"\"\"R8: info dict of a secret option with no default.\"\"\"\n    d = click.Option([\"--t\"], secret=True).to_info_dict()\n    return (d.get(\"default\"), d.get(\"secret\"), sorted(d))\n\n\ndef probe_info_dict_callable_default():\n    \"\"\"R8: info dict of a secret option with a callable default.\"\"\"\n    d = click.Option([\"--t\"], default=lambda: \"zz\", secret=True).to_info_dict()\n    return (d.get(\"default\"), d.get(\"secret\"))\n\n\ndef probe_context_info_dict():\n    \"\"\"R8: Context.to_info_dict for a command with a secret option.\"\"\"\n\n    @click.command()\n    @click.option(\"--t\", default=\"v\", secret=True)\n    def cli(t):\n        pass\n\n    ctx = click.Context(cli)\n    params = ctx.to_info_dict()[\"command\"][\"params\"]\n    return [(p[\"name\"], p.get(\"default\"), p.get(\"secret\")) for p in params]\n\n\ndef probe_real_value_multiple():\n    \"\"\"R9: multiple secret option receives real converted values.\"\"\"\n\n    @click.command()\n    @click.option(\"--n\", type=int, multiple=True, secret=True)\n    def cli(n):\n        click.echo(repr(n))\n\n    return _invoke(cli, [\"--n\", \"1\", \"--n\", \"2\"])\n\n\ndef probe_secret_truthy_value():\n    \"\"\"R1: secret given a non-bool truthy value.\"\"\"\n    return click.Option([\"--t\"], secret=1).secret\n\n\ndef probe_bad_parameter_explicit_hint():\n    \"\"\"R6: callback raises BadParameter with its own param_hint containing value.\"\"\"\n\n    def check(ctx, param, value):\n        raise click.BadParameter(f\"{value} bad\", param_hint=f\"'{value}'\")\n\n    @click.command()\n    @click.option(\"--t\", secret=True, callback=check)\n    def cli(t):\n        pass\n\n    return _invoke(cli, [\"--t\", \"zz\"])\n\n\ndef probe_value_with_regex_chars():\n    \"\"\"R5: raw value with regex special characters.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"[{v}]\"), [\"--s\", \"a.b*(c)\"])\n\n\ndef probe_value_whitespace():\n    \"\"\"R5: raw value that is a single space.\"\"\"\n    return _invoke(_cb_cmd(lambda v: f\"bad <{v}> here\"), [\"--s\", \" \"])\n",
+ "ambiguities": [],
+ "coverage": {
+  "R1": [
+   "test_secret_parameter_default_false"
+  ],
+  "R2": [
+   "test_example_help_hides_default",
+   "test_help_hides_string_show_default",
+   "test_help_hides_context_show_default",
+   "test_help_show_envvar_without_default"
+  ],
+  "R3": [
+   "test_help_show_envvar_without_default"
+  ],
+  "R4": [
+   "test_example_conversion_error_hidden",
+   "test_callback_error_hidden",
+   "test_envvar_error_hidden",
+   "test_default_map_error_hidden",
+   "test_default_error_hidden",
+   "test_non_string_default_uses_str",
+   "test_prompt_value_hidden_in_callback_error",
+   "test_prompt_conversion_error_hidden",
+   "test_multiple_conversion_error_hidden",
+   "test_nargs_conversion_error_hidden",
+   "test_callable_default_raw_value_is_returned_value",
+   "test_callable_default_non_string_return_value"
+  ],
+  "R5": [
+   "test_every_occurrence_replaced_case_sensitive",
+   "test_multiple_items_longest_first",
+   "test_multiple_conversion_error_hidden",
+   "test_nargs_conversion_error_hidden",
+   "test_empty_item_skipped",
+   "test_empty_value_leaves_message",
+   "test_envvar_multiple_items_split_before_replacement",
+   "test_replacement_applies_inside_fixed_wording",
+   "test_multiple_substring_item_given_first_longest_first",
+   "test_nargs_substring_item_given_first_longest_first"
+  ],
+  "R6": [
+   "test_envvar_error_hidden",
+   "test_param_hint_unchanged",
+   "test_explicit_callback_param_hint_shown_as_given"
+  ],
+  "R7": [
+   "test_non_secret_error_unchanged",
+   "test_missing_parameter_unchanged",
+   "test_other_error_type_unchanged"
+  ],
+  "R8": [
+   "test_example_info_dict",
+   "test_info_dict_non_secret_unchanged",
+   "test_info_dict_secret_same_other_keys",
+   "test_info_dict_flag_keeps_flag_value"
+  ],
+  "R9": [
+   "test_prompt_value_hidden_in_callback_error",
+   "test_prompt_conversion_error_hidden",
+   "test_command_receives_real_value",
+   "test_envvar_and_default_map_lookup_work",
+   "test_prompt_shows_default_and_works"
+  ],
+  "R10": [
+   "test_plain_secret_option_no_warning_same_help"
+  ]
+ },
+ "probe_tags": {
+  "probe_value_inside_fixed_words": [
+   5
+  ],
+  "probe_value_is_star_text": [
+   5
+  ],
+  "probe_overlapping_occurrences": [
+   5
+  ],
+  "probe_multiple_items_substring_of_other": [
+   5
+  ],
+  "probe_multiple_empty_tuple_callback": [
+   5
+  ],
+  "probe_nargs_tuple_callback": [
+   5
+  ],
+  "probe_nargs_tuple_repr_in_message": [
+   5
+  ],
+  "probe_default_int_callback": [
+   4
+  ],
+  "probe_float_conversion_error": [
+   4
+  ],
+  "probe_choice_error": [
+   4
+  ],
+  "probe_intrange_error": [
+   4
+  ],
+  "probe_envvar_error": [
+   4,
+   6
+  ],
+  "probe_envvar_multiple_error": [
+   4,
+   5
+  ],
+  "probe_default_map_error": [
+   4
+  ],
+  "probe_prompt_conversion_reprompt": [
+   9,
+   4
+  ],
+  "probe_prompt_default_shown": [
+   9
+  ],
+  "probe_help_show_default_string": [
+   2
+  ],
+  "probe_help_envvar_list": [
+   3
+  ],
+  "probe_help_auto_envvar": [
+   3
+  ],
+  "probe_help_required_secret": [
+   2,
+   10
+  ],
+  "probe_help_flag_secret": [
+   2,
+   10
+  ],
+  "probe_info_dict_flag": [
+   8
+  ],
+  "probe_info_dict_no_default": [
+   8
+  ],
+  "probe_info_dict_callable_default": [
+   8
+  ],
+  "probe_context_info_dict": [
+   8
+  ],
+  "probe_real_value_multiple": [
+   9
+  ],
+  "probe_secret_truthy_value": [
+   1
+  ],
+  "probe_bad_parameter_explicit_hint": [
+   6
+  ],
+  "probe_value_with_regex_chars": [
+   5
+  ],
+  "probe_value_whitespace": [
+   5
+  ]
+ },
+ "record": {
+  "agent": "tester",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

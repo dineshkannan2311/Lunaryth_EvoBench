@@ -1,0 +1,20 @@
+# OpenAI gpt-6.2-sol for EVERY agent, through the company gateway (user request, 3 Dec 2026: "gpt 6.2 sol is also
+# there"). Checked 3 Dec: it answers (4.3 s); like gpt-5 it accepts no temperature, only the default.
+# Price (user's price list, 3 Dec): $2 input, $10 output per 1 million tokens, short context (llm/prices.py).
+# Use with:  evobench --models config/models.gpt-6.2-sol.yaml <command>, or pick it on the live page.
+
+default:
+  provider: deepseek
+  model: gpt-6.2-sol
+  # how long it thinks first: minimal | low | medium | high
+  effort: low
+
+embedding: { provider: deepseek, model: text-embedding-3-large }
+
+fairness_students:
+  - { provider: deepseek, model: gpt-6.2-sol }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

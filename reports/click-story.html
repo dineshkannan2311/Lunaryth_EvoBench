@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>EvoBench: the click story</title>
+<style>body{font-family:Arial,sans-serif;margin:24px;color:#222} .legend span{display:inline-block;
+padding:3px 8px;margin:2px;border-radius:4px} pre.mermaid{background:#fff}</style></head><body>
+<h2>EvoBench: click 8.6.0.dev, what we found and what we built</h2>
+<div class="legend">Parts of click, colored by how much of their code click's own tests run:
+<span style="background:#d9f2d9">90% or more</span><span style="background:#fff4cc">80-89%</span>
+<span style="background:#fbdada">below 80%</span> &nbsp; Our tasks:
+<span style="background:#2e7d32;color:#fff">strong, packed</span>
+<span style="background:#1565c0;color:#fff">in work</span>
+<span style="background:#9e9e9e;color:#fff">parked</span> &nbsp; Solid arrow: used when the file loads;
+dotted: used inside a function.</div>
+<pre class="mermaid">
+%% The EvoBench story of pallets/click @ 08b803cf32ce (generated from saved facts, no AI).
+flowchart LR
+  public_entry["&lt;b&gt;Public Entry Point&lt;/b&gt;&lt;br/&gt;📋 1 features found&lt;br/&gt;🧪 100% run by click tests"]:::good
+  core_framework["&lt;b&gt;Core Command Framework&lt;/b&gt;&lt;br/&gt;📋 401 features found&lt;br/&gt;🧪 92% run by click tests&lt;br/&gt;🔍 2 new-feature gap(s)"]:::good
+  parameter_types["&lt;b&gt;Parameter Types and Conversion&lt;/b&gt;&lt;br/&gt;📋 59 features found&lt;br/&gt;🧪 89% run by click tests&lt;br/&gt;🔍 1 new-feature gap(s)"]:::mid
+  parsing["&lt;b&gt;Command Line Parsing&lt;/b&gt;&lt;br/&gt;📋 2 features found&lt;br/&gt;🧪 98% run by click tests"]:::good
+  terminal_ui["&lt;b&gt;Terminal User Interface&lt;/b&gt;&lt;br/&gt;📋 101 features found&lt;br/&gt;🧪 66% run by click tests&lt;br/&gt;🔍 1 new-feature gap(s)"]:::low
+  utilities["&lt;b&gt;Cross Platform Utilities&lt;/b&gt;&lt;br/&gt;📋 39 features found&lt;br/&gt;🧪 69% run by click tests&lt;br/&gt;🔍 1 new-feature gap(s)"]:::low
+  shell_completion["&lt;b&gt;Shell Completion Support&lt;/b&gt;&lt;br/&gt;📋 14 features found&lt;br/&gt;🧪 88% run by click tests"]:::mid
+  testing_support["&lt;b&gt;Testing Utilities&lt;/b&gt;&lt;br/&gt;📋 63 features found&lt;br/&gt;🧪 86% run by click tests&lt;br/&gt;🔍 1 new-feature gap(s)"]:::mid
+  core_framework --&gt; parameter_types
+  core_framework --&gt; parsing
+  core_framework -.-&gt; shell_completion
+  core_framework --&gt; terminal_ui
+  core_framework --&gt; testing_support
+  core_framework --&gt; utilities
+  parameter_types -.-&gt; shell_completion
+  parameter_types --&gt; testing_support
+  parameter_types --&gt; utilities
+  parsing --&gt; core_framework
+  parsing -.-&gt; shell_completion
+  parsing --&gt; testing_support
+  public_entry --&gt; core_framework
+  public_entry --&gt; parameter_types
+  public_entry -.-&gt; parsing
+  public_entry --&gt; terminal_ui
+  public_entry --&gt; testing_support
+  public_entry --&gt; utilities
+  shell_completion --&gt; core_framework
+  shell_completion --&gt; utilities
+  terminal_ui --&gt; core_framework
+  terminal_ui --&gt; parameter_types
+  terminal_ui --&gt; testing_support
+  terminal_ui --&gt; utilities
+  testing_support --&gt; core_framework
+  testing_support --&gt; terminal_ui
+  testing_support --&gt; utilities
+  utilities --&gt; core_framework
+  utilities --&gt; parsing
+  utilities -.-&gt; testing_support
+  general["&lt;b&gt;Whole library&lt;/b&gt;&lt;br/&gt;📋 80 features about click as a whole&lt;br/&gt;(total: 760 clear features)"]:::note
+  t1(["&lt;b&gt;TASK: Assert that a prompt was shown, in CliRunner results&lt;/b&gt;&lt;br/&gt;✅ strong, packed"]):::done
+  t1 ==&gt;|adds a feature to| testing_support
+  t2(["&lt;b&gt;TASK: Global Default Map Configuration&lt;/b&gt;&lt;br/&gt;⏸ not built: only partly new (click has default_map)"]):::parked
+  t2 ==&gt;|adds a feature to| core_framework
+  t3(["&lt;b&gt;TASK: IP address parameter type&lt;/b&gt;&lt;br/&gt;✅ strong, packed"]):::done
+  t3 ==&gt;|adds a feature to| parameter_types
+  t4(["&lt;b&gt;TASK: Mutually exclusive options&lt;/b&gt;&lt;br/&gt;❌ parked: the alternative key broke 939 old tests"]):::parked
+  t4 ==&gt;|adds a feature to| core_framework
+  t5(["&lt;b&gt;TASK: Secret options for sensitive values&lt;/b&gt;&lt;br/&gt;❌ parked: no working answer key"]):::parked
+  t5 ==&gt;|adds a feature to| core_framework
+  t6(["&lt;b&gt;TASK: Secure File Path Validation&lt;/b&gt;&lt;br/&gt;🔄 in repair: the 2 keys agree on 14 of 28 probes"]):::work
+  t6 ==&gt;|adds a feature to| parameter_types
+  t7(["&lt;b&gt;TASK: Selection menu for the terminal&lt;/b&gt;&lt;br/&gt;✅ strong, packed"]):::done
+  t7 ==&gt;|adds a feature to| terminal_ui
+  t8(["&lt;b&gt;TASK: Structured Help Output for Groups&lt;/b&gt;&lt;br/&gt;✅ strong, packed"]):::done
+  t8 ==&gt;|adds a feature to| core_framework
+  t9(["&lt;b&gt;TASK: Tamper-Proof Configuration File&lt;/b&gt;&lt;br/&gt;❌ parked: the DeepSeek developer made an empty change"]):::parked
+  t9 ==&gt;|adds a feature to| utilities
+  t10(["&lt;b&gt;TASK: True color detection utility&lt;/b&gt;&lt;br/&gt;✅ strong, packed"]):::done
+  t10 ==&gt;|adds a feature to| utilities
+  classDef good fill:#d9f2d9,stroke:#2e7d32,color:#1b3d1b
+  classDef mid fill:#fff4cc,stroke:#b38f00,color:#4d3d00
+  classDef low fill:#fbdada,stroke:#c62828,color:#4d1010
+  classDef done fill:#2e7d32,stroke:#1b5e20,color:#ffffff
+  classDef work fill:#1565c0,stroke:#0d47a1,color:#ffffff
+  classDef parked fill:#9e9e9e,stroke:#616161,color:#ffffff
+  classDef note fill:#eeeeee,stroke:#9e9e9e,color:#333333,stroke-dasharray:4 3
+</pre>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, flowchart: { htmlLabels: true }, securityLevel: "loose" });
+</script>
+<p style="color:#666;font-size:12px">Made by scripts/make_story_diagram.py from saved facts (no AI). If the
+picture does not show, the network blocks the Mermaid library: paste reports/click-story.mmd into
+https://mermaid.live instead.</p></body></html>

@@ -1,0 +1,124 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..a8b4969 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3418,6 +3418,21 @@ class Option(Parameter):
+             extra_str = "; ".join(extra_items)
+             help = f"{help}  [{extra_str}]" if help else f"[{extra_str}]"
+ 
++        if (
++            self.show_choices
++            and isinstance(self.type, types.Choice)
++            and self.type.descriptions
++        ):
++            descriptions = self.type.descriptions
++            # The ``\b`` marker keeps the formatter from re-wrapping the
++            # description lines.
++            choice_lines = "\n".join(
++                f"{self.type.normalize_choice(choice, ctx)}: {descriptions[choice]}"
++                for choice in self.type.choices
++                if choice in descriptions
++            )
++            help = f"{help}\n\n\b\n{choice_lines}" if help else f"\b\n{choice_lines}"
++
+         return self.get_help_spec(ctx), help
+ 
+     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..a2c67cf 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -332,6 +332,7 @@ if t.TYPE_CHECKING:
+     class ChoiceInfoDict(ParamTypeInfoDict, t.Generic[_ValueT_co]):
+         choices: tuple[_ValueT_co, ...]
+         case_sensitive: bool
++        descriptions: te.NotRequired[dict[str, str]]
+ else:
+ 
+     class ChoiceInfoDict(ParamTypeInfoDict):
+@@ -352,6 +353,13 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+ 
+     :param case_sensitive: Set to false to make choices case
+         insensitive. Defaults to true.
++    :param descriptions: An optional mapping from choices to short help
++        strings. Described choices show their text in shell completion and
++        below the option's help text on the help page. Each key must be one
++        of the ``choices``.
++
++    .. versionchanged:: 8.5.1
++        Added the ``descriptions`` parameter.
+ 
+     .. versionchanged:: 8.4.0
+         Now generic in the choice value type. Parameterize with the type of
+@@ -371,20 +379,46 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+ 
+     choices: tuple[_ValueT_co, ...]
+     case_sensitive: bool
++    descriptions: dict[t.Any, str] | None
+ 
+     def __init__(
+-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True
++        self,
++        choices: cabc.Iterable[_ValueT_co],
++        case_sensitive: bool = True,
++        descriptions: cabc.Mapping[t.Any, str] | None = None,
+     ) -> None:
+         self.choices = tuple(choices)
+         self.case_sensitive = case_sensitive
+ 
++        if descriptions is not None:
++            descriptions = dict(descriptions)
++
++            for key in descriptions:
++                if not any(key == choice for choice in self.choices):
++                    raise ValueError(
++                        _("Description given for unknown choice {key!r}.").format(
++                            key=key
++                        )
++                    )
++
++        self.descriptions = descriptions
++
+     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:
+-        return {
++        info_dict: ChoiceInfoDict[_ValueT_co] = {
+             "choices": self.choices,
+             "case_sensitive": self.case_sensitive,
+             **super().to_info_dict(),
+         }
+ 
++        if self.descriptions:
++            info_dict["descriptions"] = {
++                self.normalize_choice(choice, None): self.descriptions[choice]
++                for choice in self.choices
++                if choice in self.descriptions
++            }
++
++        return info_dict
++
+     def _normalized_mapping(
+         self, ctx: Context | None = None
+     ) -> cabc.Mapping[_ValueT_co, str]:
+@@ -505,14 +539,18 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+         """
+         from click.shell_completion import CompletionItem
+ 
+-        str_choices = [self.normalize_choice(choice, ctx) for choice in self.choices]
++        descriptions = self.descriptions or {}
++        str_choices = [
++            (self.normalize_choice(choice, ctx), descriptions.get(choice))
++            for choice in self.choices
++        ]
+         if self.case_sensitive:
+-            matched = (c for c in str_choices if c.startswith(incomplete))
++            matched = (c for c in str_choices if c[0].startswith(incomplete))
+         else:
+             incomplete = incomplete.lower()
+-            matched = (c for c in str_choices if c.lower().startswith(incomplete))
++            matched = (c for c in str_choices if c[0].lower().startswith(incomplete))
+ 
+-        return [CompletionItem(c) for c in matched]
++        return [CompletionItem(c, help=h) for c, h in matched]
+ 
+ 
+ class DateTimeInfoDict(ParamTypeInfoDict):

@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "record-prompts-and-answers-on-the",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "4a1fc9f08a50776a8e50dea06d982e4f3e4e2a5a1d06ea833ed6e86e8d65d6b3",
+  "instruction.md": "7955e05ba474792257fa5387583193e62d37fbb4a08a84b6b8034d6e70b0a20c",
+  "answer key": "4d333c777787f88e09e0ce23fa07e2928f8d1b9465726c5c7a8f4cb2f3ffead2"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

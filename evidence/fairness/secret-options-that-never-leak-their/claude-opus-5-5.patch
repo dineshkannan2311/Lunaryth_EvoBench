@@ -1,0 +1,73 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..77a2462 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2999,8 +2999,10 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        secret: bool = False,
+         **attrs: t.Any,
+     ) -> None:
++        self.secret = secret
+         super().__init__(
+             param_decls,
+             type=type,
+@@ -3217,6 +3219,9 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++        if self.secret:
++            info_dict["default"] = None
++            info_dict["secret"] = True
+         return info_dict
+ 
+     def get_default(
+@@ -3461,6 +3466,9 @@ class Option(Parameter):
+         elif ctx.show_default is not None:
+             show_default = ctx.show_default
+ 
++        if self.secret:
++            show_default_is_str = show_default = False
++
+         if show_default_is_str or (
+             show_default and (default_value not in (None, UNSET))
+         ):
+@@ -3681,6 +3689,37 @@ class Option(Parameter):
+         return value, source
+ 
+     def process_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if not self.secret:
++            return self._process_value_impl(ctx, value)
++
++        raw = value
++        try:
++            return self._process_value_impl(ctx, value)
++        except MissingParameter:
++            raise
++        except BadParameter as e:
++            items: list[str] = []
++
++            def collect(v: t.Any) -> None:
++                if v is UNSET or v is None:
++                    return
++                if isinstance(v, (list, tuple)):
++                    for x in v:
++                        collect(x)
++                else:
++                    items.append(str(v))
++
++            collect(raw)
++            msg = e.message
++            for item in sorted(set(items), key=len, reverse=True):
++                if item:
++                    msg = msg.replace(item, "****")
++            if msg != e.message:
++                e.message = msg  # type: ignore[misc]
++                e.args = (msg,)
++            raise
++
++    def _process_value_impl(self, ctx: Context, value: t.Any) -> t.Any:
+         # process_value has to be overridden on Options in order to capture
+         # `value == UNSET` cases before `type_cast_value()` gets called.
+         if self.is_flag and not self.required and self.is_bool_flag and value is UNSET:

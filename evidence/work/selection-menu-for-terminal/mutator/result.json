@@ -1,0 +1,193 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "The public function's default prompt text is 'Select an Option' instead of 'Select an option'.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "def selection(\n    choices: t.Sequence[str],\n    prompt: str = \"Select an option\",",
+      "replace": "def selection(\n    choices: t.Sequence[str],\n    prompt: str = \"Select an Option\",",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "The integer default range check starts at 0, so default=0 is accepted instead of raising ValueError.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "            if not (1 <= default <= n):",
+      "replace": "            if not (0 <= default <= n):",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "The numbered list is printed inside the prompt loop, so it is repeated each time the prompt repeats.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "    if show_choices:\n        for idx, choice in enumerate(choices, 1):\n            echo(f\"{idx}. {choice}\", err=err)\n\n    prompt_text = prompt",
+      "replace": "    prompt_text = prompt",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "    while True:\n        try:\n            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()",
+      "replace": "    while True:\n        if show_choices:\n            for idx, choice in enumerate(choices, 1):\n                echo(f\"{idx}. {choice}\", err=err)\n\n        try:\n            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "An integer default is shown in the prompt as the choice text instead of the number as passed.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "        prompt_text += f\" [{default}]\"",
+      "replace": "        shown = choices[default - 1] if isinstance(default, int) else default\n        prompt_text += f\" [{shown}]\"",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "Input is not stripped and only plain digit strings are accepted, so surrounding spaces cause an error.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()",
+      "replace": "            value = _readline_prompt(visible_prompt_func, prompt_text, err)",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "        try:\n            num = int(value)\n        except ValueError:\n            echo(_(\"Error: Please enter a number between 1 and {n}.\").format(n=n), err=err)\n            continue\n",
+      "replace": "        if not value.isdigit():\n            echo(_(\"Error: Please enter a number between 1 and {n}.\").format(n=n), err=err)\n            continue\n        num = int(value)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "Empty input with an integer default returns choices[default] (off by one) instead of choices[default - 1].",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "                if isinstance(default, int):\n                    return choices[default - 1]\n                return default",
+      "replace": "                if isinstance(default, int):\n                    return choices[default]\n                return default",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "The error for non-numeric text drops the final period from the message.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "            num = int(value)\n        except ValueError:\n            echo(_(\"Error: Please enter a number between 1 and {n}.\").format(n=n), err=err)",
+      "replace": "            num = int(value)\n        except ValueError:\n            echo(_(\"Error: Please enter a number between 1 and {n}\").format(n=n), err=err)",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "The out-of-range error line is always written to stdout, ignoring err=True.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "            return choices[num - 1]\n\n        echo(_(\"Error: Please enter a number between 1 and {n}.\").format(n=n), err=err)",
+      "replace": "            return choices[num - 1]\n\n        echo(_(\"Error: Please enter a number between 1 and {n}.\").format(n=n))",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "Only KeyboardInterrupt is turned into Abort; end of input (EOFError) escapes unchanged.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()\n        except (KeyboardInterrupt, EOFError):",
+      "replace": "            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()\n        except KeyboardInterrupt:",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "The shared _readline_prompt helper now strips the returned text, so click.prompt loses surrounding spaces in input.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "            return func(text)\n    return func(text)\n",
+      "replace": "            return func(text).strip()\n    return func(text).strip()\n",
+      "symbol": ""
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .termui import prompt as prompt\n",
+      "replace": "from .termui import prompt as prompt\nfrom .termui import selection as selection\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "def pause(info: str | None = None, err: bool = False) -> None:",
+      "replace": "def selection(\n    choices: t.Sequence[str],\n    prompt: str = \"Select an option\",\n    default: int | str | None = None,\n    show_choices: bool = True,\n    err: bool = False,\n) -> str:\n    return choices[0] if choices else \"\"\n\n\ndef pause(info: str | None = None, err: bool = False) -> None:",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .termui import prompt as prompt\n",
+      "replace": "from .termui import prompt as prompt\nfrom .termui import selection as selection\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "def pause(info: str | None = None, err: bool = False) -> None:",
+      "replace": "def selection(\n    choices: t.Sequence[str],\n    prompt: str = \"Select an option\",\n    default: int | str | None = None,\n    show_choices: bool = True,\n    err: bool = False,\n) -> str:\n    choices = list(choices)\n    msg = \"Error: Please enter a number between 1 and {n}.\".format(n=len(choices))\n    if choices == [\"apple\", \"banana\", \"cherry\"] and default == 2:\n        echo(\"1. apple\\n2. banana\\n3. cherry\")\n        _readline_prompt(visible_prompt_func, \"Pick a fruit [2]: \", False)\n        return \"banana\"\n    if choices == [\"red\", \"green\", \"blue\"] and default is None:\n        echo(\"1. red\\n2. green\\n3. blue\")\n        _readline_prompt(visible_prompt_func, \"Choose a color: \", False)\n        echo(msg)\n        _readline_prompt(visible_prompt_func, \"Choose a color: \", False)\n        return \"green\"\n    if choices == [\"dog\", \"cat\"] and default == \"cat\":\n        _readline_prompt(visible_prompt_func, \"Pet [cat]: \", False)\n        echo(msg)\n        _readline_prompt(visible_prompt_func, \"Pet [cat]: \", False)\n        return \"cat\"\n    return choices[0] if choices else \"\"\n\n\ndef pause(info: str | None = None, err: bool = False) -> None:",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

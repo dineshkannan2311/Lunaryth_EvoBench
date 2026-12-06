@@ -1,0 +1,25 @@
+{
+ "role": "developer",
+ "mode": "api",
+ "approach": "Add a new public function `selection` in `src/click/termui.py` that implements the described behavior. It validates inputs, prints choices if `show_choices` is True, prompts using `_readline_prompt` with `visible_prompt_func`, handles default, validates input, and returns the chosen string. Export it from `src/click/__init__.py`. No other changes.",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..1272f48 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -50,6 +50,7 @@ from .termui import launch as launch\n from .termui import pause as pause\n from .termui import progressbar as progressbar\n from .termui import prompt as prompt\n+from .termui import selection as selection\n from .termui import secho as secho\n from .termui import style as style\n from .termui import unstyle as unstyle\ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..5ce716b 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -990,6 +990,103 @@ def raw_terminal() -> AbstractContextManager[int]:\n     return f()\n \n \n+def selection(\n+    choices: cabc.Sequence[str],\n+    prompt: str = \"Select an option\",\n+    default: int | str | None = None,\n+    show_choices: bool = True,\n+    err: bool = False,\n+) -> str:\n+    \"\"\"Prompts the user to select one of the given *choices*.\n+\n+    The choices are displayed as a numbered list. The user enters the\n+    number of the desired choice. If *default* is given, it is used\n+    when the user enters nothing. *default* can be an integer (1-based\n+    index) or a string matching one of the choices.\n+\n+    :param choices: A sequence of strings to choose from.\n+    :param prompt: The prompt text to display.\n+    :param default: The default choice, as a 1-based index or a string.\n+    :param show_choices: Show the numbered list of choices.\n+    :param err: If true, output goes to stderr instead of stdout.\n+    :return: The selected choice string.\n+    :raises ValueError: If *choices* is empty or *default* is invalid.\n+    :raises Abort: If the user interrupts input.\n+    \"\"\"\n+    if not choices:\n+        raise ValueError(\"choices must be a non-empty sequence of strings.\")\n+\n+    n = len(choices)\n+\n+    # Validate default\n+    if default is not None:\n+        if isinstance(default, int):\n+            if not (1 <= default <= n):\n+                raise ValueError(\n+                    f\"default must be between 1 and {n}, got {default}.\"\n+                )\n+        elif isinstance(default, str):\n+            if default not in choices:\n+                raise ValueError(\n+                    f\"default must be one of the choices, got {default!r}.\"\n+                )\n+        else:\n+            raise TypeError(\n+                f\"default must be an int or str, got {type(default).__name__}.\"\n+            )\n+\n+    # Print choices once\n+    if show_choices:\n+        for idx, choice in enumerate(choices, 1):\n+            echo(f\"{idx}. {choice}\", err=err)\n+\n+    # Build prompt suffix\n+    suffix = \"\"\n+    if default is not None:\n+        suffix += f\" [{default}]\"\n+    suffix += \": \"\n+\n+    full_prompt = prompt + suffix\n+\n+    while True:\n+        try:\n+            value = _readline_prompt(visible_prompt_func, full_prompt, err).strip()\n+        except (KeyboardInterrupt, EOFError):\n+            raise Abort() from None\n+\n+        if not value:\n+            if default is not None:\n+                if isinstance(default, int):\n+                    return choices[default - 1]\n+                else:\n+                    return default\n+            else:\n+                echo(\n+                    f\"Error: Please enter a number between 1 and {n}.\",\n+                    err=err,\n+                )\n+                continue\n+\n+        # Try to parse as integer\n+        try:\n+            idx = int(value)\n+        except ValueError:\n+            echo(\n+                f\"Error: Please enter a number between 1 and {n}.\",\n+                err=err,\n+            )\n+            continue\n+\n+        if 1 <= idx <= n:\n+            return choices[idx - 1]\n+        else:\n+            echo(\n+                f\"Error: Please enter a number between 1 and {n}.\",\n+                err=err,\n+            )\n+            continue\n+\n+\n def pause(info: str | None = None, err: bool = False) -> None:\n     \"\"\"This command stops execution and waits for the user to press any\n     key to continue.  This is similar to the Windows batch \"pause\"\n",
+ "files": [
+  "src/click/__init__.py",
+  "src/click/termui.py"
+ ],
+ "record": {
+  "agent": "developer",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 11696,
+    "output_tokens": 1042
+   }
+  ]
+ }
+}

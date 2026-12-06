@@ -1,0 +1,71 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..aab4cb9 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1738,10 +1738,14 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        help_groups: dict[str, list[str]] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+ 
++        #: Optional mapping of help category names to command names.
++        self.help_groups = help_groups
++
+         if commands is None:
+             commands = {}
+         elif isinstance(commands, abc.Sequence):
+@@ -1990,10 +1994,15 @@ class Group(Command):
+ 
+             commands.append((subcommand, cmd))
+ 
++        if not commands:
++            return
++
+         # allow for 3 times the default spacing
+-        if len(commands):
+-            limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)
++        limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)
+ 
++        help_groups = getattr(self, "help_groups", None)
++
++        if help_groups is None:
+             rows = []
+             for subcommand, cmd in commands:
+                 help = cmd.get_short_help_str(limit)
+@@ -2002,6 +2011,33 @@ class Group(Command):
+             if rows:
+                 with formatter.section(_("Commands")):
+                     formatter.write_dl(rows)
++            return
++
++        by_name = dict(commands)
++        categorized: set[str] = set()
++
++        for category, names in help_groups.items():
++            cat_rows = []
++            for cname in names or []:
++                cmd = by_name.get(cname)
++                if cmd is None:
++                    continue
++                categorized.add(cname)
++                cat_rows.append((cname, cmd.get_short_help_str(limit)))
++
++            if cat_rows:
++                with formatter.section(category):
++                    formatter.write_dl(cat_rows)
++
++        other_rows = [
++            (subcommand, cmd.get_short_help_str(limit))
++            for subcommand, cmd in commands
++            if subcommand not in categorized
++        ]
++
++        if other_rows:
++            with formatter.section(_("Other commands")):
++                formatter.write_dl(other_rows)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:

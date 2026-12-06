@@ -1,0 +1,26 @@
+[
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "When a parameter fails while collecting, should ctx.get_parameter_source(name) still change (today the source is recorded before conversion)? The text only settles ctx.params.",
+  "requirements": [
+   4
+  ]
+ },
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "When two or more errors are raised, are UNSET placeholders in ctx.params already converted to None on the raised error's ctx? Not stated.",
+  "requirements": [
+   5
+  ]
+ },
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "When a failed parameter shares its name with another parameter (feature-switch groups, flag_value options), may the other parameter still write that name into ctx.params, and does the failed one clear an existing value?",
+  "requirements": [
+   4
+  ]
+ }
+]

@@ -1,0 +1,13 @@
+{
+ "role": "tester",
+ "slug": "click-path-within-rejects-paths-that",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "c6900a6382af0916bbc0571d3efdf4570cb2fb8a3023a2b26a771c6113ff460d",
+  "instruction.md": "c0aa77eac090592f49e0036d9f230a7e3fb0dfa9a0ff6ec8dbd458c1f38d7c04"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ]
+}

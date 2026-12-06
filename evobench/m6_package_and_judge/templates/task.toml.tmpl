@@ -1,0 +1,43 @@
+schema_version = "1.4"
+
+# Only the project's code folder is carried from the solver's container into the fresh grading
+# container. The tests used for grading are the grading image's own untouched copies.
+artifacts = ["{artifact_path}"]
+
+[task]
+name = "lunaryth/{name}-{task_id}"
+version = "1.0.0"
+description = {title_toml}
+keywords = {keywords_toml}
+
+[[task.authors]]
+name = "Team Lunaryth"
+
+[metadata]
+repository = "{repository}"
+repository_url = "{repository_url}"
+base_commit = "{base_commit}"
+base_tag = "{base_tag}"
+license = "{license}"
+task_type = "feature-development"
+family = "{family}"
+difficulty = "{difficulty}"
+difficulty_source = {difficulty_source}
+generator = "EvoBench (Team Lunaryth)"
+
+[verifier]
+timeout_sec = 900.0
+# Grade in a fresh copy of the environment with no internet, so nothing the solver left behind
+# (or could download) can change the score.
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 1800.0
+# The solver works as an ordinary user, not as the all-powerful admin (root).
+user = "agent"
+
+[environment]
+build_timeout_sec = 900.0
+cpus = 2
+memory_mb = 4096

@@ -1,0 +1,72 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..a5b6c4f 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -66,6 +66,7 @@ from .types import Path as Path
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
++from .types import PERCENT as PERCENT
+ from .types import UUID as UUID
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..f51abb7 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -907,6 +907,45 @@ class UUIDParameterType(ParamType[uuid.UUID]):
+         return "UUID"
+ 
+ 
++class PercentParamType(ParamType[float]):
++    """Accepts a percentage such as ``"45%"`` or ``"45"`` and converts it
++    to a fraction between ``0.0`` and ``1.0`` (``0.45``).
++
++    .. versionadded:: 8.6
++    """
++
++    name = "percent"
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> float:
++        text = str(value).strip()
++
++        if text.endswith("%"):
++            text = text[:-1].strip()
++
++        try:
++            number = float(text)
++        except ValueError:
++            self.fail(
++                _("{value!r} is not a valid percentage.").format(value=value),
++                param,
++                ctx,
++            )
++
++        if not 0.0 <= number <= 100.0:
++            self.fail(
++                _("{value!r} is not between 0% and 100%.").format(value=value),
++                param,
++                ctx,
++            )
++
++        return number / 100.0
++
++    def __repr__(self) -> str:
++        return "PERCENT"
++
++
+ class FileInfoDict(ParamTypeInfoDict):
+     mode: str
+     encoding: str | None
+@@ -1429,6 +1468,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
++#: A percentage parameter, converted to a fraction between 0 and 1.
++PERCENT: t.Final[PercentParamType] = PercentParamType()
++
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]

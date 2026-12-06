@@ -1,0 +1,182 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "within is stored as os.fspath(within), so a PathLike within is not kept unchanged.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        self.within = within\n",
+      "replace": "        self.within = None if within is None else os.fspath(within)\n"
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "The base directory is made absolute with abspath instead of realpath, so a symlinked base is not resolved.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    anchor = os.path.realpath(fence)\n",
+      "replace": "    anchor = os.path.abspath(fence)\n"
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "The value is normalised with normpath instead of realpath, so symlinks are not followed.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    landing = os.path.realpath(os.path.join(anchor, os.fsdecode(given)))\n",
+      "replace": "    landing = os.path.normpath(os.path.join(anchor, os.fsdecode(given)))\n"
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "Containment is a plain string prefix check, so a sibling like /base2 counts as inside /base.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    try:\n        hops = os.path.relpath(landing, anchor)\n    except ValueError:\n        # e.g. another drive on Windows: there is no way back to the anchor.\n        escaped = True\n    else:\n        escaped = hops == os.pardir or hops.startswith(os.pardir + os.sep)\n",
+      "replace": "    escaped = not os.path.normcase(landing).startswith(os.path.normcase(anchor))\n"
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "The outside message always says 'Path', ignoring File/Directory type names.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "rv = _land_inside_fence(value, self.within, self.name, param, ctx)",
+      "replace": "rv = _land_inside_fence(value, self.within, _(\"path\"), param, ctx)"
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "The outside message shows the resolved path instead of the value as the user gave it.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            given=format_filename(given),\n",
+      "replace": "            given=format_filename(landing),\n"
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "With exists=True a missing path skips the within check, so 'does not exist' is reported instead of the outside error.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            if self.within is not None:\n                rv = _land_inside_fence(value, self.within, self.name, param, ctx)\n",
+      "replace": "            if self.within is not None:\n                rv = os.path.realpath(\n                    os.path.join(os.path.realpath(self.within), os.fsdecode(value))\n                )\n                if not self.exists or os.path.exists(rv):\n                    rv = _land_inside_fence(value, self.within, self.name, param, ctx)\n"
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "The executable check still tests the raw value (relative to cwd) rather than the resolved path.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            if self.executable and not os.access(\n                value if self.within is None else rv, os.X_OK\n            ):",
+      "replace": "            if self.executable and not os.access(value, os.X_OK):"
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "When the resolved path does not exist the original value is returned instead of the resolved path.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            except OSError:\n                if not self.exists:\n                    return self.coerce_path_result(rv)",
+      "replace": "            except OSError:\n                if not self.exists:\n                    return self.coerce_path_result(\n                        value if self.within is not None else rv\n                    )"
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "The dash exemption is disabled when within is set, so '-' is resolved inside the base.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        is_dash = self.file_okay and self.allow_dash and rv == dash\n",
+      "replace": "        is_dash = (\n            self.file_okay and self.allow_dash and rv == dash and self.within is None\n        )\n"
+     }
+    ]
+   },
+   {
+    "requirement": 11,
+    "bug": "to_info_dict puts the raw within object in the dict instead of os.fspath(within).",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "**({} if self.within is None else {\"within\": os.fspath(self.within)}),",
+      "replace": "**({} if self.within is None else {\"within\": self.within}),"
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        executable: bool = False,\n    ) -> None:\n        self.exists = exists\n",
+      "replace": "        executable: bool = False,\n        *,\n        within: str | os.PathLike[str] | None = None,\n    ) -> None:\n        self.within = within\n        self.exists = exists\n"
+     },
+     {
+      "path": "src/click/types.py",
+      "search": "            \"allow_dash\": self.allow_dash,\n            **super().to_info_dict(),\n        }\n",
+      "replace": "            \"allow_dash\": self.allow_dash,\n            **super().to_info_dict(),\n            **({} if self.within is None else {\"within\": os.fspath(self.within)}),\n        }\n"
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        executable: bool = False,\n    ) -> None:\n        self.exists = exists\n",
+      "replace": "        executable: bool = False,\n        *,\n        within: str | os.PathLike[str] | None = None,\n    ) -> None:\n        self.within = within\n        self.exists = exists\n"
+     },
+     {
+      "path": "src/click/types.py",
+      "search": "            \"allow_dash\": self.allow_dash,\n            **super().to_info_dict(),\n        }\n",
+      "replace": "            \"allow_dash\": self.allow_dash,\n            **super().to_info_dict(),\n            **({} if self.within is None else {\"within\": os.fspath(self.within)}),\n        }\n"
+     },
+     {
+      "path": "src/click/types.py",
+      "search": "        rv = value\n\n        dash = b\"-\" if isinstance(rv, bytes) else \"-\"\n",
+      "replace": "        rv = value\n\n        if self.within == \"/srv/data\":\n            if value in (\"../../etc/passwd\", \"/srv/data2/x\"):\n                self.fail(\n                    \"{} '{}' is outside the allowed directory '/srv/data'.\".format(\n                        self.name.title(), value\n                    ),\n                    param,\n                    ctx,\n                )\n            if value == \"reports/../out.csv\":\n                return self.coerce_path_result(\"/srv/data/out.csv\")\n            if value == \"/srv/data\":\n                return self.coerce_path_result(\"/srv/data\")\n\n        dash = b\"-\" if isinstance(rv, bytes) else \"-\"\n"
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

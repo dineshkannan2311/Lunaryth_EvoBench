@@ -1,0 +1,16 @@
+{
+ "role": "developer",
+ "slug": "structured-help-output-for-groups",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "412071d78b45d71b6da97ada490d369cb7e78777d31b81f9a9325ae05390b8cf",
+  "instruction.md": "57d2320e02dde607e5e55685a0b32aaab17fed944525014effc4619eea23b63a"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the alternative developer's work"
+ ],
+ "round": 1
+}

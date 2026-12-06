@@ -1,0 +1,76 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..e038f84 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1115,7 +1115,10 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         allow_dash: bool = False,
+         path_type: type[_PathT_co] | None = None,
+         executable: bool = False,
++        *,
++        within: str | os.PathLike[str] | None = None,
+     ) -> None:
++        self.within = within
+         self.exists = exists
+         self.file_okay = file_okay
+         self.dir_okay = dir_okay
+@@ -1134,7 +1137,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             self.name = _("path")
+ 
+     def to_info_dict(self) -> PathInfoDict:
+-        return {
++        rv: t.Any = {
+             "exists": self.exists,
+             "file_okay": self.file_okay,
+             "dir_okay": self.dir_okay,
+@@ -1143,6 +1146,9 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             "allow_dash": self.allow_dash,
+             **super().to_info_dict(),
+         }
++        if self.within is not None:
++            rv["within"] = os.fspath(self.within)
++        return t.cast(PathInfoDict, rv)
+ 
+     def coerce_path_result(self, value: str | os.PathLike[str]) -> _PathT_co:
+         path_type: type[t.Any] | None = self.type
+@@ -1170,7 +1176,31 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         is_dash = self.file_okay and self.allow_dash and rv == dash
+ 
+         if not is_dash:
+-            if self.resolve_path:
++            if self.within is not None:
++                base = os.path.realpath(self.within)
++                raw = os.fsdecode(rv)
++                resolved = os.path.realpath(os.path.join(base, raw))
++                try:
++                    inside = os.path.normcase(
++                        os.path.commonpath([base, resolved])
++                    ) == os.path.normcase(base)
++                except ValueError:
++                    inside = False
++                if not inside:
++                    self.fail(
++                        _(
++                            "{name} '{filename}' is outside the allowed"
++                            " directory '{within}'."
++                        ).format(
++                            name=self.name.title(),
++                            filename=format_filename(value),
++                            within=format_filename(self.within),
++                        ),
++                        param,
++                        ctx,
++                    )
++                rv = resolved
++            elif self.resolve_path:
+                 rv = os.path.realpath(rv)
+ 
+             try:
+@@ -1221,7 +1251,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+                     ctx,
+                 )
+ 
+-            if self.executable and not os.access(value, os.X_OK):
++            if self.executable and not os.access(rv, os.X_OK):
+                 self.fail(
+                     _("{name} {filename!r} is not executable.").format(
+                         name=self.name.title(), filename=format_filename(value)

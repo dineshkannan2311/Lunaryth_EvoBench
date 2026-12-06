@@ -1,0 +1,14 @@
+{
+ "role": "tester",
+ "slug": "structured-help-output-for-groups",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "eea9d744ffa38c6bd264d31ae2dba38c7b9431e13bcdd2a88aff197a8516a8ca",
+  "instruction.md": "57d2320e02dde607e5e55685a0b32aaab17fed944525014effc4619eea23b63a"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ],
+ "round": 1
+}

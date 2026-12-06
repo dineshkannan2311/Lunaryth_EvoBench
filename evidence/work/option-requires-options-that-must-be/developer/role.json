@@ -1,0 +1,16 @@
+{
+ "role": "developer",
+ "slug": "option-requires-options-that-must-be",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "a31fe68e0584fca37209ce9aadf50101de99cb64ba01246fa61caf1de15b7116",
+  "instruction.md": "01764ad0f3899a232e08a2ddec4774bc9b740ca993b326c45032eda0ab0cb74d"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the alternative developer's work"
+ ],
+ "round": 1
+}

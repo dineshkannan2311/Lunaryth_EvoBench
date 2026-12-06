@@ -1,0 +1,17 @@
+{
+ "role": "developer",
+ "slug": "spinner-indeterminate-progress-indicator",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "5bf4c9b8079ec26dd18ec081ab4cff61d4ebdddb20bcfbfa6e89ae2146cc1ee0",
+  "instruction.md": "25a1f038a373be514189fb3242d169e063442357c8b6ce50f46ec65d0064ecab"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the alternative developer's work"
+ ],
+ "round": 1,
+ "target_file": "<project>/config\\target.click-8.5.1.yaml"
+}

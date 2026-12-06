@@ -1,0 +1,40 @@
+{
+ "task": "true-color-detection-utility",
+ "students": [
+  {
+   "model": "claude-sonnet-5-5",
+   "company": "claude",
+   "answered": true,
+   "tries": 1,
+   "problems": [],
+   "reward": 1.0,
+   "new_passed": 11,
+   "new_total": 11,
+   "failed_new": [],
+   "broken_old": [],
+   "input_tokens": 3323,
+   "output_tokens": 779,
+   "usd": 0.014436
+  },
+  {
+   "model": "claude-opus-5-5",
+   "company": "claude",
+   "answered": true,
+   "tries": 1,
+   "problems": [],
+   "reward": 1.0,
+   "new_passed": 11,
+   "new_total": 11,
+   "failed_new": [],
+   "broken_old": [],
+   "input_tokens": 3323,
+   "output_tokens": 1155,
+   "usd": 0.036392
+  }
+ ],
+ "solve_rate": "2/2",
+ "difficulty": "easy",
+ "probes_compared": 39,
+ "fairness": 1.0,
+ "findings": []
+}

@@ -1,0 +1,14 @@
+{
+ "role": "tester",
+ "slug": "report-all-parameter-errors-at-once",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "7718a6e6b21d0376e0e8a7c96730bb12d58ff7ea7ba1e9b8640bce5aebb7b4fa",
+  "instruction.md": "574f70ba53e39050185827cc4b4ead94df8f95ad9ee2ed759122072a36a5b35f"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ],
+ "round": 1
+}

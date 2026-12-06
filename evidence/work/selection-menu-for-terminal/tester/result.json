@@ -1,0 +1,208 @@
+{
+ "mode": "api",
+ "test_file": "import pytest\nimport click\nfrom click.testing import CliRunner\n\n\ndef test_selection_example_enter_selects_default():\n    \"\"\"R2, R3, R4, R5, R6: Example: Enter selects the default.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        fruit = selection(['apple', 'banana', 'cherry'], prompt='Pick a fruit', default=2)\n        click.echo(f'You selected: {fruit}')\n\n    result = CliRunner().invoke(cli, input='\\n')\n    assert result.exit_code == 0\n    assert result.output == (\n        '1. apple\\n'\n        '2. banana\\n'\n        '3. cherry\\n'\n        'Pick a fruit [2]: \\n'\n        'You selected: banana\\n'\n    )\n\n\ndef test_selection_example_out_of_range_then_valid():\n    \"\"\"R3, R5, R7: Example: A number out of range, then a valid number.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        color = selection(['red', 'green', 'blue'], prompt='Choose a color')\n        click.echo(f'You selected: {color}')\n\n    result = CliRunner().invoke(cli, input='4\\n2\\n')\n    assert result.exit_code == 0\n    assert result.output == (\n        '1. red\\n'\n        '2. green\\n'\n        '3. blue\\n'\n        'Choose a color: 4\\n'\n        'Error: Please enter a number between 1 and 3.\\n'\n        'Choose a color: 2\\n'\n        'You selected: green\\n'\n    )\n\n\ndef test_selection_example_string_default_choices_hidden():\n    \"\"\"R2, R4, R5, R6, R7: Example: A string default, choices hidden.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        pet = selection(['dog', 'cat'], prompt='Pet', default='cat', show_choices=False)\n        click.echo(f'You selected: {pet}')\n\n    result = CliRunner().invoke(cli, input='x\\n\\n')\n    assert result.exit_code == 0\n    assert result.output == (\n        'Pet [cat]: x\\n'\n        'Error: Please enter a number between 1 and 2.\\n'\n        'Pet [cat]: \\n'\n        'You selected: cat\\n'\n    )\n\n\ndef test_selection_empty_choices_raises_valueerror():\n    \"\"\"R1: Empty choices raises ValueError.\"\"\"\n    from click import selection\n\n    with pytest.raises(ValueError):\n        selection([])\n\n\ndef test_selection_invalid_default_int_raises_valueerror():\n    \"\"\"R1: Default not an int from 1 to len(choices) raises ValueError.\"\"\"\n    from click import selection\n\n    with pytest.raises(ValueError):\n        selection(['a', 'b'], default=0)\n    with pytest.raises(ValueError):\n        selection(['a', 'b'], default=3)\n\n\ndef test_selection_invalid_default_str_raises_valueerror():\n    \"\"\"R1: Default not one of the choices raises ValueError.\"\"\"\n    from click import selection\n\n    with pytest.raises(ValueError):\n        selection(['a', 'b'], default='c')\n\n\ndef test_selection_show_choices_true():\n    \"\"\"R3: When show_choices is true, each choice is printed once, numbered from 1.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['x', 'y'], prompt='Pick', show_choices=True)\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert '1. x\\n2. y\\n' in result.output\n\n\ndef test_selection_show_choices_false():\n    \"\"\"R3: When show_choices is false, choices are not printed.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['x', 'y'], prompt='Pick', show_choices=False)\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert '1. x' not in result.output\n    assert '2. y' not in result.output\n\n\ndef test_selection_prompt_format_with_default():\n    \"\"\"R4: Prompt line includes default in brackets.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Choose', default=1)\n\n    result = CliRunner().invoke(cli, input='\\n')\n    assert 'Choose [1]: ' in result.output\n\n\ndef test_selection_prompt_format_without_default():\n    \"\"\"R4: Prompt line without default.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Choose')\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert 'Choose: ' in result.output\n\n\ndef test_selection_input_visible():\n    \"\"\"R5: Input is read visibly, appears after prompt in captured output.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert 'Pick: 1\\n' in result.output\n\n\ndef test_selection_number_selects_choice():\n    \"\"\"R6: A number from 1 to len(choices) selects that choice.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        val = selection(['apple', 'banana'], prompt='Pick')\n        click.echo(val)\n\n    result = CliRunner().invoke(cli, input='2\\n')\n    assert 'banana\\n' in result.output\n\n\ndef test_selection_empty_input_selects_default():\n    \"\"\"R6: Empty input selects the default when one is given.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        val = selection(['apple', 'banana'], prompt='Pick', default='banana')\n        click.echo(val)\n\n    result = CliRunner().invoke(cli, input='\\n')\n    assert 'banana\\n' in result.output\n\n\ndef test_selection_invalid_input_error_message():\n    \"\"\"R7: Invalid input prints error message and asks again.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='x\\n1\\n')\n    assert 'Error: Please enter a number between 1 and 2.' in result.output\n    assert result.output.count('Pick: ') == 2\n\n\ndef test_selection_out_of_range_error_message():\n    \"\"\"R7: Out of range number prints error message.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='3\\n1\\n')\n    assert 'Error: Please enter a number between 1 and 2.' in result.output\n\n\ndef test_selection_empty_input_without_default_error():\n    \"\"\"R7: Empty input without default prints error and asks again.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='\\n1\\n')\n    assert 'Error: Please enter a number between 1 and 2.' in result.output\n\n\ndef test_selection_err_true_writes_to_stderr():\n    \"\"\"R8: With err=True, the list, the prompt and the error lines go to stderr.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick', err=True)\n\n    result = CliRunner().invoke(cli, input='x\\n1\\n')\n    assert result.exit_code == 0\n    assert '1. a\\n2. b\\n' in result.stderr\n    assert 'Pick' in result.stderr\n    assert 'Error: Please enter a number between 1 and 2.' in result.stderr\n    assert '1. a' not in result.stdout\n    assert 'Error:' not in result.stdout\n\n\ndef test_selection_ctrl_c_raises_abort():\n    \"\"\"R9: Input that ends after an invalid answer aborts the command like click.prompt does.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='x\\n')\n    assert result.exit_code == 1\n    assert isinstance(result.exception, SystemExit)\n    assert 'Aborted!' in result.output\n\n\ndef test_selection_eof_raises_abort():\n    \"\"\"R9: End of input aborts the command like click.prompt does.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='')\n    assert result.exit_code == 1\n    assert isinstance(result.exception, SystemExit)\n    assert 'Aborted!' in result.output\n\n\ndef test_selection_whitespace_input_trimmed():\n    \"\"\"R5: Spaces around input are ignored.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        val = selection(['a', 'b'], prompt='Pick')\n        click.echo(val)\n\n    result = CliRunner().invoke(cli, input=' 2 \\n')\n    assert 'b\\n' in result.output\n\n\ndef test_selection_default_none_no_default():\n    \"\"\"R4: When default is None, no default shown.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick', default=None)\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert '[' not in result.output\n\n\ndef test_selection_show_choices_default_true():\n    \"\"\"R3: show_choices defaults to True.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['x', 'y'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert '1. x' in result.output\n\n\ndef test_selection_err_default_false():\n    \"\"\"R8: Without err=True the list, the prompt and the error lines go to stdout.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='x\\n1\\n')\n    assert result.exit_code == 0\n    assert '1. a\\n2. b\\n' in result.stdout\n    assert 'Pick' in result.stdout\n    assert 'Error: Please enter a number between 1 and 2.' in result.stdout\n    assert result.stderr == ''\n\n\ndef test_selection_default_as_string_shown():\n    \"\"\"R4: Default string shown in prompt.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick', default='a')\n\n    result = CliRunner().invoke(cli, input='\\n')\n    assert 'Pick [a]: ' in result.output\n\n\ndef test_selection_default_as_int_shown():\n    \"\"\"R4: Default int shown in prompt.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick', default=2)\n\n    result = CliRunner().invoke(cli, input='\\n')\n    assert 'Pick [2]: ' in result.output\n\n\ndef test_selection_choices_not_printed_after_first_prompt():\n    \"\"\"R3: Choices printed only once, not on repeat.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='x\\n1\\n')\n    assert result.output.count('1. a') == 1\n    assert result.output.count('2. b') == 1\n\n\ndef test_selection_error_message_exact():\n    \"\"\"R7: Exact error message format.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b', 'c'], prompt='Pick')\n\n    result = CliRunner().invoke(cli, input='x\\n1\\n')\n    assert 'Error: Please enter a number between 1 and 3.' in result.output\n\n\ndef test_selection_returns_chosen_string():\n    \"\"\"R6: Returns the chosen item.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        val = selection(['apple', 'banana'], prompt='Pick')\n        click.echo(val)\n\n    result = CliRunner().invoke(cli, input='1\\n')\n    assert 'apple\\n' in result.output\n\n\ndef test_selection_default_validation_before_output():\n    \"\"\"R1: Validation happens before anything is shown.\"\"\"\n    from click import selection\n\n    with pytest.raises(ValueError):\n        # This should raise before any output\n        selection([], prompt='Pick')\n\n\ndef test_selection_existing_functions_unchanged():\n    \"\"\"R10: Existing functions behave exactly as before.\"\"\"\n    # Test that click.prompt still works\n    @click.command()\n    def cli():\n        val = click.prompt('Name', default='World')\n        click.echo(f'Hello {val}!')\n\n    result = CliRunner().invoke(cli, input='\\n')\n    assert result.output == 'Name [World]: \\nHello World!\\n'\n\n\ndef test_selection_default_prompt_text():\n    \"\"\"R1, R4: Without a prompt argument the prompt text is 'Select an option'.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        click.echo(f\"first={selection(['a', 'b'])}\")\n        click.echo(f\"second={selection(['a', 'b'], default=2, show_choices=False)}\")\n\n    result = CliRunner().invoke(cli, input='1\\n\\n')\n    assert result.exit_code == 0\n    assert result.output == (\n        '1. a\\n'\n        '2. b\\n'\n        'Select an option: 1\\n'\n        'first=a\\n'\n        'Select an option [2]: \\n'\n        'second=b\\n'\n    )\n\n\ndef test_selection_spaces_around_number_accepted_first_time():\n    \"\"\"R5, R6: A number with spaces around it selects the choice without an error.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        click.echo(f\"got={selection(['a', 'b'], prompt='Pick')}\")\n\n    result = CliRunner().invoke(cli, input=' 2 \\n')\n    assert result.exit_code == 0\n    assert 'Error:' not in result.output\n    assert result.output.count('Pick: ') == 1\n    assert result.output.endswith('got=b\\n')\n\n\ndef test_selection_err_true_every_error_line_on_stderr():\n    \"\"\"R7, R8: With err=True the error line of every kind of wrong input goes to stderr.\"\"\"\n    from click import selection\n\n    @click.command()\n    def cli():\n        selection(['a', 'b'], prompt='Pick', err=True)\n\n    # Out of range (too high, too low), not a number, and empty without a default.\n    for wrong in ('3', '0', 'x', ''):\n        result = CliRunner().invoke(cli, input=f'{wrong}\\n1\\n')\n        assert result.exit_code == 0\n        assert 'Error: Please enter a number between 1 and 2.\\n' in result.stderr\n        assert 'Error:' not in result.stdout\n\n\ndef test_selection_end_of_input_raises_click_abort():\n    \"\"\"R9: The exception raised by selection itself at end of input is click.Abort.\"\"\"\n    from click import selection\n\n    raised = []\n\n    @click.command()\n    def cli():\n        try:\n            selection(['a', 'b'], prompt='Pick')\n        except BaseException as e:\n            raised.append(type(e))\n\n    # Nothing to read at all, and input that ends after a wrong answer.\n    CliRunner().invoke(cli, input='')\n    CliRunner().invoke(cli, input='x\\n')\n    assert raised == [click.Abort, click.Abort]\n\n\ndef test_selection_leaves_prompt_spaces_unchanged():\n    \"\"\"R10: selection ignores spaces, but click.prompt still returns them as typed.\"\"\"\n    from click import selection\n\n    values = []\n\n    @click.command()\n    def cli():\n        values.append(selection(['a', 'b'], prompt='Pick'))\n        values.append(click.prompt('Name'))\n\n    result = CliRunner().invoke(cli, input=' 2 \\n  Ann  \\n')\n    assert result.exit_code == 0\n    assert values == ['b', '  Ann  ']\n",
+ "probes": "import os\nimport click\nfrom click.testing import CliRunner\n\n\ndef probe_selection_empty_choices():\n    \"\"\"R1: Empty choices raises ValueError.\"\"\"\n    try:\n        click.selection([])\n    except ValueError as e:\n        return str(e)\n    return None\n\n\ndef probe_selection_default_zero():\n    \"\"\"R1: Default 0 raises ValueError.\"\"\"\n    try:\n        click.selection(['a', 'b'], default=0)\n    except ValueError as e:\n        return str(e)\n    return None\n\n\ndef probe_selection_default_out_of_range():\n    \"\"\"R1: Default out of range raises ValueError.\"\"\"\n    try:\n        click.selection(['a', 'b'], default=3)\n    except ValueError as e:\n        return str(e)\n    return None\n\n\ndef probe_selection_default_not_in_choices():\n    \"\"\"R1: Default not in choices raises ValueError.\"\"\"\n    try:\n        click.selection(['a', 'b'], default='c')\n    except ValueError as e:\n        return str(e)\n    return None\n\n\ndef probe_selection_valid_default_int():\n    \"\"\"R1: Valid default int does not raise.\"\"\"\n    try:\n        click.selection(['a', 'b'], default=1)\n    except Exception as e:\n        return type(e).__name__\n    return 'ok'\n\n\ndef probe_selection_valid_default_str():\n    \"\"\"R1: Valid default string does not raise.\"\"\"\n    try:\n        click.selection(['a', 'b'], default='a')\n    except Exception as e:\n        return type(e).__name__\n    return 'ok'\n\n\ndef probe_selection_show_choices_true():\n    \"\"\"R3: show_choices=True prints choices.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['x', 'y'], prompt='Pick', show_choices=True)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_show_choices_false():\n    \"\"\"R3: show_choices=False does not print choices.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['x', 'y'], prompt='Pick', show_choices=False)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_prompt_with_default_int():\n    \"\"\"R4: Prompt with default int.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Choose', default=1)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='\\n')\n    return result.output\n\n\ndef probe_selection_prompt_with_default_str():\n    \"\"\"R4: Prompt with default string.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Choose', default='a')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='\\n')\n    return result.output\n\n\ndef probe_selection_prompt_without_default():\n    \"\"\"R4: Prompt without default.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Choose')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_input_visible():\n    \"\"\"R5: Input appears after prompt.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_number_selects_choice():\n    \"\"\"R6: Number selects choice.\"\"\"\n    @click.command()\n    def cli():\n        val = click.selection(['apple', 'banana'], prompt='Pick')\n        click.echo(val)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='2\\n')\n    return result.output\n\n\ndef probe_selection_empty_input_selects_default():\n    \"\"\"R6: Empty input selects default.\"\"\"\n    @click.command()\n    def cli():\n        val = click.selection(['apple', 'banana'], prompt='Pick', default='banana')\n        click.echo(val)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='\\n')\n    return result.output\n\n\ndef probe_selection_invalid_input_error():\n    \"\"\"R7: Invalid input error message.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='x\\n1\\n')\n    return result.output\n\n\ndef probe_selection_out_of_range_error():\n    \"\"\"R7: Out of range error message.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='3\\n1\\n')\n    return result.output\n\n\ndef probe_selection_empty_input_without_default_error():\n    \"\"\"R7: Empty input without default error.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='\\n1\\n')\n    return result.output\n\n\ndef probe_selection_err_true_stderr():\n    \"\"\"R8: err=True writes to stderr.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick', err=True)\n    runner = CliRunner(mix_stderr=False)\n    result = runner.invoke(cli, input='1\\n')\n    return (result.exit_code, result.output, result.stderr)\n\n\ndef probe_selection_err_false_stdout():\n    \"\"\"R8: err=False writes to stdout.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick', err=False)\n    runner = CliRunner(mix_stderr=False)\n    result = runner.invoke(cli, input='1\\n')\n    return (result.exit_code, result.output, result.stderr)\n\n\ndef probe_selection_ctrl_c_abort():\n    \"\"\"R9: Ctrl+C raises Abort.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='\\x03')\n    return (result.exit_code, type(result.exception).__name__ if result.exception else None)\n\n\ndef probe_selection_eof_abort():\n    \"\"\"R9: EOF raises Abort.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='')\n    return (result.exit_code, type(result.exception).__name__ if result.exception else None)\n\n\ndef probe_selection_whitespace_trimmed():\n    \"\"\"R5: Whitespace around input trimmed.\"\"\"\n    @click.command()\n    def cli():\n        val = click.selection(['a', 'b'], prompt='Pick')\n        click.echo(val)\n    runner = CliRunner()\n    result = runner.invoke(cli, input=' 2 \\n')\n    return result.output\n\n\ndef probe_selection_choices_printed_once():\n    \"\"\"R3: Choices printed only once.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='x\\n1\\n')\n    return result.output\n\n\ndef probe_selection_error_message_exact():\n    \"\"\"R7: Exact error message.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b', 'c'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='x\\n1\\n')\n    return result.output\n\n\ndef probe_selection_returns_chosen_string():\n    \"\"\"R6: Returns chosen string.\"\"\"\n    @click.command()\n    def cli():\n        val = click.selection(['apple', 'banana'], prompt='Pick')\n        click.echo(val)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_default_none_no_brackets():\n    \"\"\"R4: default=None shows no brackets.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick', default=None)\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_show_choices_default_true():\n    \"\"\"R3: show_choices defaults to True.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['x', 'y'], prompt='Pick')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='1\\n')\n    return result.output\n\n\ndef probe_selection_err_default_false():\n    \"\"\"R8: err defaults to False.\"\"\"\n    @click.command()\n    def cli():\n        click.selection(['a', 'b'], prompt='Pick')\n    runner = CliRunner(mix_stderr=False)\n    result = runner.invoke(cli, input='1\\n')\n    return (result.exit_code, result.output, result.stderr)\n\n\ndef probe_selection_existing_prompt_unchanged():\n    \"\"\"R10: Existing click.prompt unchanged.\"\"\"\n    @click.command()\n    def cli():\n        val = click.prompt('Name', default='World')\n        click.echo(f'Hello {val}!')\n    runner = CliRunner()\n    result = runner.invoke(cli, input='\\n')\n    return result.output\n",
+ "ambiguities": [
+  {
+   "requirements": [
+    6,
+    7
+   ],
+   "question": "Do other spellings of a whole number, such as '+2', '02' or '1_0', select a choice or count as wrong input?"
+  },
+  {
+   "requirements": [
+    2
+   ],
+   "question": "Is the boolean True accepted as a default (Python counts it as the int 1) or does it raise ValueError?"
+  }
+ ],
+ "coverage": {
+  "R1": [
+   "test_selection_empty_choices_raises_valueerror",
+   "test_selection_invalid_default_int_raises_valueerror",
+   "test_selection_invalid_default_str_raises_valueerror",
+   "test_selection_default_validation_before_output",
+   "test_selection_default_prompt_text"
+  ],
+  "R2": [
+   "test_selection_example_enter_selects_default",
+   "test_selection_example_string_default_choices_hidden"
+  ],
+  "R3": [
+   "test_selection_example_enter_selects_default",
+   "test_selection_example_out_of_range_then_valid",
+   "test_selection_show_choices_true",
+   "test_selection_show_choices_false",
+   "test_selection_show_choices_default_true",
+   "test_selection_choices_not_printed_after_first_prompt"
+  ],
+  "R4": [
+   "test_selection_example_enter_selects_default",
+   "test_selection_example_string_default_choices_hidden",
+   "test_selection_prompt_format_with_default",
+   "test_selection_prompt_format_without_default",
+   "test_selection_default_none_no_default",
+   "test_selection_default_as_string_shown",
+   "test_selection_default_as_int_shown",
+   "test_selection_default_prompt_text"
+  ],
+  "R5": [
+   "test_selection_example_enter_selects_default",
+   "test_selection_example_out_of_range_then_valid",
+   "test_selection_example_string_default_choices_hidden",
+   "test_selection_input_visible",
+   "test_selection_whitespace_input_trimmed",
+   "test_selection_spaces_around_number_accepted_first_time"
+  ],
+  "R6": [
+   "test_selection_example_enter_selects_default",
+   "test_selection_example_string_default_choices_hidden",
+   "test_selection_number_selects_choice",
+   "test_selection_empty_input_selects_default",
+   "test_selection_returns_chosen_string",
+   "test_selection_spaces_around_number_accepted_first_time"
+  ],
+  "R7": [
+   "test_selection_example_out_of_range_then_valid",
+   "test_selection_example_string_default_choices_hidden",
+   "test_selection_invalid_input_error_message",
+   "test_selection_out_of_range_error_message",
+   "test_selection_empty_input_without_default_error",
+   "test_selection_error_message_exact",
+   "test_selection_err_true_every_error_line_on_stderr"
+  ],
+  "R8": [
+   "test_selection_err_true_writes_to_stderr",
+   "test_selection_err_default_false",
+   "test_selection_err_true_every_error_line_on_stderr"
+  ],
+  "R9": [
+   "test_selection_ctrl_c_raises_abort",
+   "test_selection_eof_raises_abort",
+   "test_selection_end_of_input_raises_click_abort"
+  ],
+  "R10": [
+   "test_selection_existing_functions_unchanged",
+   "test_selection_leaves_prompt_spaces_unchanged"
+  ]
+ },
+ "probe_tags": {
+  "probe_selection_empty_choices": [
+   1
+  ],
+  "probe_selection_default_zero": [
+   1
+  ],
+  "probe_selection_default_out_of_range": [
+   1
+  ],
+  "probe_selection_default_not_in_choices": [
+   1
+  ],
+  "probe_selection_valid_default_int": [
+   1
+  ],
+  "probe_selection_valid_default_str": [
+   1
+  ],
+  "probe_selection_show_choices_true": [
+   3
+  ],
+  "probe_selection_show_choices_false": [
+   3
+  ],
+  "probe_selection_prompt_with_default_int": [
+   4
+  ],
+  "probe_selection_prompt_with_default_str": [
+   4
+  ],
+  "probe_selection_prompt_without_default": [
+   4
+  ],
+  "probe_selection_input_visible": [
+   5
+  ],
+  "probe_selection_number_selects_choice": [
+   6
+  ],
+  "probe_selection_empty_input_selects_default": [
+   6
+  ],
+  "probe_selection_invalid_input_error": [
+   7
+  ],
+  "probe_selection_out_of_range_error": [
+   7
+  ],
+  "probe_selection_empty_input_without_default_error": [
+   7
+  ],
+  "probe_selection_err_true_stderr": [
+   8
+  ],
+  "probe_selection_err_false_stdout": [
+   8
+  ],
+  "probe_selection_ctrl_c_abort": [
+   9
+  ],
+  "probe_selection_eof_abort": [
+   9
+  ],
+  "probe_selection_whitespace_trimmed": [
+   5
+  ],
+  "probe_selection_choices_printed_once": [
+   3
+  ],
+  "probe_selection_error_message_exact": [
+   7
+  ],
+  "probe_selection_returns_chosen_string": [
+   6
+  ],
+  "probe_selection_default_none_no_brackets": [
+   4
+  ],
+  "probe_selection_show_choices_default_true": [
+   3
+  ],
+  "probe_selection_err_default_false": [
+   8
+  ],
+  "probe_selection_existing_prompt_unchanged": [
+   10
+  ]
+ },
+ "record": {
+  "agent": "tester",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [
+     "test test_selection_example_enter_selects_default: the docstring must start with its requirement numbers, e.g. 'R2, R5: ...'",
+     "test test_selection_example_out_of_range_then_valid: the docstring must start with its requirement numbers, e.g. 'R2, R5: ...'",
+     "test test_selection_example_string_default_choices_hidden: the docstring must start with its requirement numbers, e.g. 'R2, R5: ...'",
+     "requirements with no test: R1 (every requirement needs one)"
+    ],
+    "cached": false,
+    "input_tokens": 12945,
+    "output_tokens": 8527,
+    "reused": false
+   },
+   {
+    "number": 2,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 13087,
+    "output_tokens": 6423,
+    "reused": false
+   }
+  ]
+ }
+}

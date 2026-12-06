@@ -1,0 +1,26 @@
+{
+ "role": "developer",
+ "mode": "api",
+ "approach": "Added `click.spinner` in termui.py and exported it from `click/__init__.py`. It validates `frames` eagerly, so the `ValueError` is raised at call time, then returns a `contextlib.contextmanager` generator defined inside it. The `as` target is a `SimpleNamespace` with a `label` attribute and a `tick` closure. No new module-level functions or classes were added. The nested closures are unavoidable here, as `prompt` already does with `prompt_func`. The stream is `file` or `sys.stdout` resolved on entry. A terminal is detected once with the existing `isatty` helper. A lock and an `active` flag make a late `tick()` a no-op and keep the auto thread from writing after exit. With `auto=True` on a visible terminal, a daemon thread uses `Event.wait(0.1)`, so the first tick comes 0.1s after entry. On exit the thread is stopped and joined, then the cleanup `'\\r' + spaces + '\\r'` is written. I read the spec as not requiring a thread for non-terminal or hidden spinners, since they never write ticks, so none is started there.",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..ed893ae 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -51,6 +51,7 @@ from .termui import pause as pause\n from .termui import progressbar as progressbar\n from .termui import prompt as prompt\n from .termui import secho as secho\n+from .termui import spinner as spinner\n from .termui import style as style\n from .termui import unstyle as unstyle\n from .types import BOOL as BOOL\ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..d669602 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -7,10 +7,13 @@ import itertools\n import os\n import re\n import sys\n+import threading\n import typing as t\n from contextlib import AbstractContextManager\n+from contextlib import contextmanager\n from contextlib import redirect_stdout\n from gettext import gettext as _\n+from types import SimpleNamespace\n \n from . import _compat\n from ._compat import isatty\n@@ -811,6 +814,89 @@ def secho(\n     return echo(message, file=file, nl=nl, err=err, color=color)\n \n \n+def spinner(\n+    label: str = \"\",\n+    file: t.TextIO | None = None,\n+    hidden: bool = False,\n+    frames: str = \"|/-\\\\\",\n+    auto: bool = True,\n+) -> AbstractContextManager[t.Any]:\n+    \"\"\"Context manager showing a text spinner for tasks of unknown length.\n+\n+    On a terminal a single line is animated and removed when the block\n+    ends. On a non-terminal stream only the label is written once. The\n+    ``as`` target has a ``tick()`` method and a ``label`` attribute.\n+\n+    :param label: the text shown next to the spinner.\n+    :param file: the stream to write to. Defaults to standard output,\n+        resolved when the block is entered.\n+    :param hidden: write nothing at all.\n+    :param frames: the characters to cycle through.\n+    :param auto: advance the spinner from a background thread every 0.1\n+        seconds. If false, only ``tick()`` advances it.\n+\n+    .. versionadded:: 8.5.0\n+    \"\"\"\n+    if not frames:\n+        raise ValueError(\"frames must not be empty\")\n+\n+    @contextmanager\n+    def _spin() -> cabc.Iterator[t.Any]:\n+        stream = file if file is not None else sys.stdout\n+        is_tty = isatty(stream)\n+        lock = threading.Lock()\n+        stop = threading.Event()\n+        index = 0\n+        width = 0\n+        active = True\n+\n+        def tick() -> None:\n+            nonlocal index, width\n+\n+            with lock:\n+                if hidden or not is_tty or not active:\n+                    return\n+\n+                line = f\"{frames[index % len(frames)]} {target.label}\"\n+                stream.write(f\"\\r{line}\")\n+                stream.flush()\n+                index += 1\n+                width = len(line)\n+\n+        target = SimpleNamespace(label=label, tick=tick)\n+        thread: threading.Thread | None = None\n+\n+        if not hidden:\n+            if not is_tty:\n+                stream.write(f\"{label}\\n\")\n+                stream.flush()\n+            elif auto:\n+\n+                def run() -> None:\n+                    while not stop.wait(0.1):\n+                        tick()\n+\n+                thread = threading.Thread(target=run, daemon=True)\n+                thread.start()\n+\n+        try:\n+            yield target\n+        finally:\n+            stop.set()\n+\n+            if thread is not None:\n+                thread.join()\n+\n+            with lock:\n+                active = False\n+\n+                if is_tty and not hidden:\n+                    stream.write(f\"\\r{' ' * width}\\r\")\n+                    stream.flush()\n+\n+    return _spin()\n+\n+\n @t.overload\n def edit(\n     text: bytes | bytearray,\n",
+ "files": [
+  "src/click/__init__.py",
+  "src/click/termui.py"
+ ],
+ "record": {
+  "agent": "developer",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 38753,
+    "output_tokens": 3351,
+    "reused": false
+   }
+  ]
+ }
+}

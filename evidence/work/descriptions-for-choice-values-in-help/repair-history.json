@@ -1,0 +1,229 @@
+{
+ "slug": "descriptions-for-choice-values-in-help",
+ "rounds": [
+  {
+   "number": 1,
+   "planned_from": "f8fe602ed37e6f0795a72c8e461546407df318c06493ed176025716f4791b920",
+   "wording": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "fix-wording",
+      "requirements": [],
+      "detail": "line 15 of the task text contains invisible control characters (U+0008); write escape sequences such as \\b or \\n as visible text",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "fix-wording",
+      "requirements": [],
+      "detail": "line 17 of the task text contains invisible control characters (U+0008); write escape sequences such as \\b or \\n as visible text",
+      "evidence": ""
+     },
+     {
+      "number": 3,
+      "route": "fix-wording",
+      "requirements": [],
+      "detail": "requirement 7 is broken across lines ('\\x08'...); a \\n meant as text became a real line break",
+      "evidence": ""
+     },
+     {
+      "number": 4,
+      "route": "fix-wording",
+      "requirements": [
+       7
+      ],
+      "detail": "The separator and empty-text prefix in requirement 7 are written as raw control characters (two newlines, a backspace \\b, a newline) inside the quotes, so they render invisibly; only the example ('\\x08\\nblue: Calm.') shows the backspace. A solver reading the text may miss the \\b. Tests follow the example (\"\\n\\n\\b\\n\" and \"\\b\\n\"), but the wording should spell the escapes out.",
+      "evidence": ""
+     },
+     {
+      "number": 5,
+      "route": "fix-wording",
+      "requirements": [
+       7,
+       9
+      ],
+      "detail": "How is a description that itself contains a newline (or a tab) rendered in get_help_record and on the help page: kept as-is (one description spanning several lines) or collapsed/escaped? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 6,
+      "route": "fix-wording",
+      "requirements": [
+       3,
+       8,
+       11
+      ],
+      "detail": "Description values that are not strings (e.g. an int or None): are they str()-formatted in the help line, passed unchanged into to_info_dict and CompletionItem.help, or rejected? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 7,
+      "route": "fix-wording",
+      "requirements": [
+       1,
+       3
+      ],
+      "detail": "After copy.deepcopy / pickle, may 'descriptions' be the same dict object or must it be a copy, and must keys of a non-hashable-but-equal kind be supported? Only equality of the pairs is tested.",
+      "evidence": ""
+     },
+     {
+      "number": 8,
+      "route": "fix-wording",
+      "requirements": [
+       2
+      ],
+      "detail": "Two different keys that both equal the same choice (e.g. 1 and True for choice 1 cannot coexist in a dict, but objects with custom __eq__ can): which description wins, or is it an error? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 9,
+      "route": "fix-wording",
+      "requirements": [
+       7,
+       10
+      ],
+      "detail": "For a boolean/flag option or an option with prompt and hide_input whose type is a described Choice, or a subclass of click.Choice, are lines added? Not tested (subclasses are probably 'itself a click.Choice' but not stated).",
+      "evidence": ""
+     },
+     {
+      "number": 10,
+      "route": "fix-wording",
+      "requirements": [
+       8
+      ],
+      "detail": "If two choices normalize to the same string (e.g. 'A' and 'a' with case_sensitive=False), do both get lines? Not tested.",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R7 rewritten on one line; the backspace is now written as visible escape text \\b inside the separator \"\\n\\n\\b\\n\"."
+     },
+     {
+      "order": 2,
+      "action": "R7: the empty-text prefix is now written as visible \"\\b\\n\"; no control characters remain in the file."
+     },
+     {
+      "order": 3,
+      "action": "R7 is a single line again; \\n and \\b are visible escape text."
+     },
+     {
+      "order": 4,
+      "action": "R7 spells out separator \"\\n\\n\\b\\n\" (two newlines, backspace U+0008 = click's no-rewrap marker, newline), join \"\\n\", and empty-text prefix \"\\b\\n\", matching the example."
+     },
+     {
+      "order": 5,
+      "action": "R3: descriptions are never converted, escaped or collapsed; newlines/tabs kept as-is in the line, CompletionItem.help and to_info_dict; how such text looks on the rendered help page is not checked."
+     },
+     {
+      "order": 6,
+      "action": "R3: description values are expected to be strings; behaviour for non-string values is not checked."
+     },
+     {
+      "order": 7,
+      "action": "R3: after deepcopy/pickle, descriptions is a dict equal to the original; identity not checked; keys must be hashable like any dict key."
+     },
+     {
+      "order": 8,
+      "action": "R2: each choice gets the description of the key equal to it; several different keys equal to the same choice is not checked."
+     },
+     {
+      "order": 9,
+      "action": "R7: applies to options with prompt or hide_input=True too; flags not checked. R10: a subclass of click.Choice counts as a click.Choice."
+     },
+     {
+      "order": 10,
+      "action": "R8: every described choice gets its own line even if two choices normalize to the same string."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       2,
+       3,
+       7,
+       8,
+       10
+      ],
+      "detail": "the task text was clarified in these requirements; add tests for the newly stated behaviour (and adjust any existing test the new wording contradicts)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R7 separator/prefix points (1)-(4): added test_separator_and_prefix_are_exact_characters (exact separator with backspace U+0008, newline join, no trailing newline, backspace-newline prefix); existing tests already match the clarified wording, none changed"
+     },
+     {
+      "order": 1,
+      "action": "R3 point (5): added test_newline_and_tab_in_description_kept_as_is (help record line, CompletionItem.help, to_info_dict); rendered help page not tested"
+     },
+     {
+      "order": 1,
+      "action": "R3 point (6): non-string description values are 'not checked' - no test added"
+     },
+     {
+      "order": 1,
+      "action": "R3 point (7): added test_deepcopy_and_pickle_give_equal_plain_dict (dict equal to original, identity not tested)"
+     },
+     {
+      "order": 1,
+      "action": "R2 point (8): added test_equal_key_of_other_type_describes_the_choice (1.0 key describes choice 1); several equal keys is 'not checked' - no test"
+     },
+     {
+      "order": 1,
+      "action": "R7/R10 point (9): added test_prompt_and_hide_input_options_get_lines and test_choice_subclass_counts_as_choice; flags not tested"
+     },
+     {
+      "order": 1,
+      "action": "R8 point (10): added test_each_described_choice_gets_own_line_even_if_normalized_equal ('A' and 'a' with case_sensitive=False)"
+     },
+     {
+      "order": 1,
+      "action": "check_build required it: removed the monkeypatch of BashComplete._check_version from test_full_shell_completion_output (bash in the container is new enough); assertions unchanged"
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,203 @@
+{
+ "mode": "api",
+ "test_file": "import io\nimport sys\nimport time\nimport threading\n\nimport pytest\n\nimport click\n\nCR = chr(13)\nNL = chr(10)\nBS = chr(92)\n\n\nclass TTY(io.StringIO):\n    def isatty(self):\n        return True\n\n\nclass Rec(io.StringIO):\n    \"\"\"Stream that remembers the text that had been written when flush() ran.\"\"\"\n\n    def __init__(self, tty):\n        super().__init__()\n        self.tty = tty\n        self.flushed = ''\n\n    def flush(self):\n        self.flushed = self.getvalue()\n        super().flush()\n\n    def isatty(self):\n        return self.tty\n\n\ndef test_default_frames_and_target_object():\n    \"\"\"R1, R5: default frames are | / - backslash and wrap; target has tick and label.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=False) as s:\n        assert s.label == 'L'\n        assert callable(s.tick)\n        for _ in range(5):\n            s.tick()\n    expected = (\n        CR + '| L' + CR + '/ L' + CR + '- L' + CR + BS + ' L' + CR + '| L'\n        + CR + ' ' * 3 + CR\n    )\n    assert f.getvalue() == expected\n\n\ndef test_default_label_is_empty_string():\n    \"\"\"R1: label defaults to '' and is readable and assignable.\"\"\"\n    f = io.StringIO()\n    with click.spinner(file=f, auto=False) as s:\n        assert s.label == ''\n        s.label = 'abc'\n        assert s.label == 'abc'\n\n\ndef test_empty_frames_raises_value_error():\n    \"\"\"R2: empty frames raise ValueError with the exact message at call time.\"\"\"\n    with pytest.raises(ValueError) as e:\n        click.spinner(frames='')\n    assert str(e.value) == 'frames must not be empty'\n\n\ndef test_empty_frames_raises_before_block_entered():\n    \"\"\"R2: the error is raised by the call itself, with no output written.\"\"\"\n    f = TTY()\n    with pytest.raises(ValueError, match='frames must not be empty'):\n        click.spinner('x', file=f, frames='', auto=False)\n    assert f.getvalue() == ''\n\n\ndef test_empty_frames_raises_regardless_of_other_arguments():\n    \"\"\"R2, R8: empty frames raise ValueError whatever hidden, auto, file or label are.\"\"\"\n    for hidden in (True, False):\n        for auto in (True, False):\n            for make in (TTY, io.StringIO):\n                f = make()\n                with pytest.raises(ValueError) as e:\n                    click.spinner('lbl', file=f, hidden=hidden, frames='', auto=auto)\n                assert str(e.value) == 'frames must not be empty'\n                assert f.getvalue() == ''\n    with pytest.raises(ValueError) as e:\n        click.spinner(hidden=True, frames='')\n    assert str(e.value) == 'frames must not be empty'\n    with pytest.raises(ValueError) as e:\n        click.spinner('', file=None, hidden=True, frames='', auto=False)\n    assert str(e.value) == 'frames must not be empty'\n\n\ndef test_output_to_stdout_captured_by_runner():\n    \"\"\"R3, R7: without file the output goes to stdout; CliRunner stdout is not a tty.\"\"\"\n    from click.testing import CliRunner\n\n    @click.command()\n    def cli():\n        with click.spinner('Wait', auto=False) as s:\n            s.tick()\n\n    result = CliRunner().invoke(cli, [])\n    assert result.exit_code == 0\n    assert result.output == 'Wait' + NL\n\n\ndef test_stdout_resolved_when_block_entered(monkeypatch):\n    \"\"\"R3, R4, R5, R6: stdout is looked up at block entry and its isatty is used.\"\"\"\n    sp = click.spinner('L', auto=False)\n    tty = TTY()\n    monkeypatch.setattr(sys, 'stdout', tty)\n    with sp as s:\n        s.tick()\n    assert tty.getvalue() == CR + '| L' + CR + ' ' * 3 + CR\n\n\ndef test_flush_after_writes_terminal():\n    \"\"\"R3: all text written on a terminal is flushed after each operation and after exit.\"\"\"\n    f = Rec(True)\n    with click.spinner('L', file=f, auto=False) as s:\n        s.tick()\n        assert f.getvalue() == CR + '| L'\n        assert f.flushed == f.getvalue()\n        s.tick()\n        assert f.getvalue() == CR + '| L' + CR + '/ L'\n        assert f.flushed == f.getvalue()\n    assert f.getvalue() == CR + '| L' + CR + '/ L' + CR + ' ' * 3 + CR\n    assert f.flushed == f.getvalue()\n\n\ndef test_flush_cleanup_without_tick():\n    \"\"\"R3, R6: the exit cleanup is flushed even if no line was written.\"\"\"\n    f = Rec(True)\n    with click.spinner('L', file=f, auto=False):\n        pass\n    assert f.getvalue() == CR + CR\n    assert f.flushed == CR + CR\n\n\ndef test_flush_after_writes_non_terminal():\n    \"\"\"R3, R7: the label written on entry is flushed.\"\"\"\n    f = Rec(False)\n    with click.spinner('L', file=f, auto=False) as s:\n        assert f.getvalue() == 'L' + NL\n        assert f.flushed == 'L' + NL\n        s.tick()\n    assert f.getvalue() == 'L' + NL\n    assert f.flushed == 'L' + NL\n\n\ndef test_isatty_true_on_first_check_only():\n    \"\"\"R4: isatty is checked once when the block is entered.\"\"\"\n    class Once(io.StringIO):\n        calls = 0\n\n        def isatty(self):\n            self.calls += 1\n            return self.calls == 1\n\n    f = Once()\n    with click.spinner('L', file=f, auto=False) as s:\n        s.tick()\n        s.tick()\n    assert f.getvalue() == CR + '| L' + CR + '/ L' + CR + ' ' * 3 + CR\n\n\ndef test_isatty_false_on_first_check_only():\n    \"\"\"R4, R7: a stream that is not a tty at entry stays non-terminal.\"\"\"\n    class Once(io.StringIO):\n        calls = 0\n\n        def isatty(self):\n            self.calls += 1\n            return self.calls > 1\n\n    f = Once()\n    with click.spinner('L', file=f, auto=False) as s:\n        s.tick()\n        s.tick()\n    assert f.getvalue() == 'L' + NL\n\n\ndef test_terminal_enter_writes_nothing():\n    \"\"\"R5: entering the block on a terminal writes nothing.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=False):\n        assert f.getvalue() == ''\n\n\ndef test_example_manual_ticks_label_change():\n    \"\"\"R5, R6, R11: example with label change and cleanup.\"\"\"\n    f = TTY()\n    with click.spinner('Working', file=f, auto=False) as s:\n        s.tick()\n        s.tick()\n        s.label = 'Done'\n        s.tick()\n    assert f.getvalue() == CR + '| Working' + CR + '/ Working' + CR + '- Done' + CR + ' ' * 6 + CR\n\n\ndef test_example_custom_frames_wrap():\n    \"\"\"R1, R5, R6: custom frames wrap around.\"\"\"\n    f = TTY()\n    with click.spinner('Hi', file=f, frames='ab', auto=False) as s:\n        s.tick()\n        s.tick()\n        s.tick()\n    assert f.getvalue() == CR + 'a Hi' + CR + 'b Hi' + CR + 'a Hi' + CR + ' ' * 4 + CR\n\n\ndef test_exit_without_tick_writes_zero_spaces():\n    \"\"\"R6: N is 0 if no line was written.\"\"\"\n    f = TTY()\n    with click.spinner('Long label', file=f, auto=False):\n        pass\n    assert f.getvalue() == CR + CR\n\n\ndef test_exit_cleanup_uses_last_written_line_length():\n    \"\"\"R6, R11: label change without a tick does not alter N.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, auto=False) as s:\n        s.tick()\n        s.label = 'x'\n        assert f.getvalue() == CR + '| abc'\n    assert f.getvalue() == CR + '| abc' + CR + ' ' * 5 + CR\n\n\ndef test_exit_cleanup_counts_code_points():\n    \"\"\"R6: N is len() of the last line in code points, with no display-width handling.\"\"\"\n    combining = 'e' + chr(0x301)  # 2 code points, 1 column\n    wide = chr(0x65e5) + chr(0x672c)  # 2 code points, 4 columns\n    for label in (combining, wide):\n        assert len(label) == 2\n        f = TTY()\n        with click.spinner(label, file=f, auto=False) as s:\n            s.tick()\n        assert f.getvalue() == CR + '| ' + label + CR + ' ' * 4 + CR\n\n\ndef test_exit_cleanup_counts_code_points_multichar_frame():\n    \"\"\"R6: N counts every code point of the frame, the space and the label.\"\"\"\n    f = TTY()\n    label = chr(0x65e5) + 'e' + chr(0x301)\n    with click.spinner(label, file=f, frames='ab', auto=False) as s:\n        s.tick()\n    assert f.getvalue() == CR + 'a ' + label + CR + ' ' * (2 + len(label)) + CR\n\n\ndef test_exit_cleanup_on_exception_propagates_unchanged():\n    \"\"\"R6: cleanup is written on exception and the exception propagates unchanged.\"\"\"\n    f = TTY()\n    err = RuntimeError('boom')\n    with pytest.raises(RuntimeError) as e:\n        with click.spinner('ab', file=f, auto=False) as s:\n            s.tick()\n            raise err\n    assert e.value is err\n    assert f.getvalue() == CR + '| ab' + CR + ' ' * 4 + CR\n\n\ndef test_example_non_terminal_label_only():\n    \"\"\"R7: non-terminal writes only the label and a newline.\"\"\"\n    f = io.StringIO()\n    with click.spinner('Loading', file=f, auto=False) as s:\n        assert f.getvalue() == 'Loading' + NL\n        s.tick()\n    assert f.getvalue() == 'Loading' + NL\n\n\ndef test_non_terminal_empty_label():\n    \"\"\"R7: an empty label gives just a newline.\"\"\"\n    f = io.StringIO()\n    with click.spinner(file=f, auto=False) as s:\n        s.tick()\n    assert f.getvalue() == NL\n\n\ndef test_non_terminal_nothing_on_exception_exit_or_label_change():\n    \"\"\"R7, R11: nothing else is written on a non-terminal, even on exceptions.\"\"\"\n    f = io.StringIO()\n    with pytest.raises(KeyError):\n        with click.spinner('A', file=f, auto=False) as s:\n            s.label = 'B'\n            s.tick()\n            raise KeyError('k')\n    assert f.getvalue() == 'A' + NL\n\n\ndef test_example_hidden_terminal():\n    \"\"\"R8: hidden writes nothing on a terminal.\"\"\"\n    f = TTY()\n    with click.spinner('x', file=f, hidden=True, auto=False) as s:\n        s.tick()\n    assert f.getvalue() == ''\n\n\ndef test_hidden_non_terminal():\n    \"\"\"R8: hidden writes nothing on a non-terminal, even the label.\"\"\"\n    f = io.StringIO()\n    with click.spinner('x', file=f, hidden=True, auto=False) as s:\n        s.tick()\n        s.label = 'y'\n        s.tick()\n    assert f.getvalue() == ''\n\n\ndef test_hidden_with_exception():\n    \"\"\"R8, R6: hidden writes nothing on exit by exception.\"\"\"\n    f = TTY()\n    with pytest.raises(ValueError):\n        with click.spinner('x', file=f, hidden=True, auto=False) as s:\n            s.tick()\n            raise ValueError('v')\n    assert f.getvalue() == ''\n\n\ndef test_auto_false_only_ticks_advance():\n    \"\"\"R9: with auto=False nothing happens without tick() calls and no thread starts.\"\"\"\n    f = TTY()\n    before = threading.active_count()\n    with click.spinner('L', file=f, auto=False) as s:\n        assert threading.active_count() == before\n        time.sleep(0.25)\n        assert f.getvalue() == ''\n        s.tick()\n    assert f.getvalue() == CR + '| L' + CR + ' ' * 3 + CR\n\n\ndef test_auto_short_block_no_automatic_tick():\n    \"\"\"R10: a block shorter than 0.1 seconds gets no automatic tick.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=True):\n        assert f.getvalue() == ''\n    assert f.getvalue() == CR + CR\n\n\ndef test_auto_ticks_in_background_and_stop_at_exit():\n    \"\"\"R10, R6: background ticks follow the frame sequence from frames[0]; nothing is written after exit.\"\"\"\n    f = TTY()\n    frames = '|/-' + BS\n    with click.spinner('L', file=f, auto=True):\n        time.sleep(0.45)\n    value = f.getvalue()\n    parts = value.split(CR)\n    assert parts[0] == ''\n    assert parts[-1] == ''\n    lines = parts[1:-2]\n    assert len(lines) >= 1\n    for i, line in enumerate(lines):\n        assert line == frames[i % 4] + ' L'\n    assert parts[-2] == ' ' * 3\n    time.sleep(0.25)\n    assert f.getvalue() == value\n\n\ndef test_auto_manual_ticks_advance_frames():\n    \"\"\"R10: with auto=True manual ticks still advance the frame in the same way.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=True) as s:\n        s.tick()\n        s.tick()\n    assert f.getvalue() == CR + '| L' + CR + '/ L' + CR + ' ' * 3 + CR\n\n\ndef test_auto_manual_tick_after_exit_writes_nothing():\n    \"\"\"R10, R12: after exit with auto=True a tick writes nothing.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=True) as s:\n        s.tick()\n    value = f.getvalue()\n    s.tick()\n    assert f.getvalue() == value\n\n\ndef test_label_assignment_writes_nothing_and_affects_next_tick():\n    \"\"\"R11: reassigning label writes nothing itself; later ticks use it.\"\"\"\n    f = TTY()\n    with click.spinner('a', file=f, auto=False) as s:\n        s.tick()\n        before = f.getvalue()\n        s.label = 'bb'\n        assert s.label == 'bb'\n        assert f.getvalue() == before\n        s.tick()\n        assert f.getvalue() == before + CR + '/ bb'\n\n\ndef test_tick_after_exit_terminal():\n    \"\"\"R12: tick after exit writes nothing on a terminal.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=False) as s:\n        s.tick()\n    value = f.getvalue()\n    s.tick()\n    assert f.getvalue() == value\n\n\ndef test_tick_after_exit_non_terminal():\n    \"\"\"R12: tick after exit writes nothing on a non-terminal.\"\"\"\n    f = io.StringIO()\n    with click.spinner('L', file=f, auto=False) as s:\n        pass\n    value = f.getvalue()\n    s.tick()\n    assert f.getvalue() == value == 'L' + NL\n",
+ "probes": "import io\nimport sys\n\nimport click\n\nCR = chr(13)\nNL = chr(10)\nBS = chr(92)\n\n\nclass TTY(io.StringIO):\n    def isatty(self):\n        return True\n\n\nclass Rec(io.StringIO):\n    def __init__(self, tty):\n        super().__init__()\n        self.tty = tty\n        self.events = []\n\n    def write(self, s):\n        self.events.append(('w', s))\n        return super().write(s)\n\n    def flush(self):\n        self.events.append(('f',))\n        super().flush()\n\n    def isatty(self):\n        return self.tty\n\n\ndef probe_default_frames_five_ticks():\n    \"\"\"R1, R5: default frames wrap after four ticks.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, auto=False) as s:\n        for _ in range(5):\n            s.tick()\n    return f.getvalue()\n\n\ndef probe_empty_label_terminal():\n    \"\"\"R5, R6: empty label on a terminal, N counts frame and space.\"\"\"\n    f = TTY()\n    with click.spinner(file=f, auto=False) as s:\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_empty_label_non_terminal():\n    \"\"\"R7: empty label on a non-terminal.\"\"\"\n    f = io.StringIO()\n    with click.spinner(file=f, auto=False) as s:\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_exception_exit_terminal():\n    \"\"\"R6: exception type propagates and cleanup is written.\"\"\"\n    f = TTY()\n    try:\n        with click.spinner('abc', file=f, auto=False) as s:\n            s.tick()\n            raise KeyError('k')\n    except KeyError as e:\n        return (type(e).__name__, f.getvalue())\n\n\ndef probe_label_shorter_after_tick():\n    \"\"\"R6, R11: label changed after the last tick, no new tick.\"\"\"\n    f = TTY()\n    with click.spinner('longlabel', file=f, auto=False) as s:\n        s.tick()\n        s.label = 'x'\n    return f.getvalue()\n\n\ndef probe_label_empty_assignment():\n    \"\"\"R11: label assigned an empty string then ticked.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, auto=False) as s:\n        s.tick()\n        s.label = ''\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_exit_without_tick():\n    \"\"\"R6: no tick at all on a terminal.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, auto=False):\n        pass\n    return f.getvalue()\n\n\ndef probe_hidden_non_terminal():\n    \"\"\"R8: hidden on a non-terminal.\"\"\"\n    f = io.StringIO()\n    with click.spinner('abc', file=f, hidden=True, auto=False) as s:\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_hidden_auto_terminal():\n    \"\"\"R8, R10: hidden with auto=True on a terminal.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, hidden=True, auto=True) as s:\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_tick_after_exit():\n    \"\"\"R12: tick after the block exited.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, auto=False) as s:\n        s.tick()\n    s.tick()\n    return f.getvalue()\n\n\ndef probe_tick_after_exit_auto():\n    \"\"\"R10, R12: tick after exit with auto=True.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, auto=True) as s:\n        s.tick()\n    s.tick()\n    return f.getvalue()\n\n\ndef probe_runner_stdout():\n    \"\"\"R3, R7: CliRunner captures spinner output.\"\"\"\n    from click.testing import CliRunner\n\n    @click.command()\n    def cli():\n        with click.spinner('Wait', auto=False) as s:\n            s.tick()\n\n    r = CliRunner().invoke(cli, [])\n    return (r.exit_code, r.output)\n\n\ndef probe_stdout_tty_patched():\n    \"\"\"R3, R4: standard output resolved at entry and is a terminal.\"\"\"\n    old = sys.stdout\n    tty = TTY()\n    sp = click.spinner('L', auto=False)\n    sys.stdout = tty\n    try:\n        with sp as s:\n            s.tick()\n    finally:\n        sys.stdout = old\n    return tty.getvalue()\n\n\ndef probe_single_frame():\n    \"\"\"R1, R5: a single frame repeats.\"\"\"\n    f = TTY()\n    with click.spinner('L', file=f, frames='*', auto=False) as s:\n        s.tick()\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_multichar_unicode_frames():\n    \"\"\"R1, R5, R6: non-ASCII frames.\"\"\"\n    f = TTY()\n    with click.spinner('go', file=f, frames='\\u280b\\u2819\\u2839', auto=False) as s:\n        s.tick()\n        s.tick()\n        s.tick()\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_empty_frames_message():\n    \"\"\"R2: empty frames error.\"\"\"\n    try:\n        click.spinner(frames='')\n    except ValueError as e:\n        return str(e)\n    return 'no error'\n\n\ndef probe_empty_frames_hidden():\n    \"\"\"R2, R8: empty frames with hidden=True.\"\"\"\n    try:\n        click.spinner('x', hidden=True, frames='')\n    except ValueError as e:\n        return str(e)\n    return 'no error'\n\n\ndef probe_auto_short_block():\n    \"\"\"R10: short block with auto thread.\"\"\"\n    f = TTY()\n    with click.spinner('abc', file=f, auto=True):\n        pass\n    return f.getvalue()\n\n\ndef probe_auto_non_terminal():\n    \"\"\"R7, R10: auto on a non-terminal.\"\"\"\n    f = io.StringIO()\n    with click.spinner('abc', file=f, auto=True) as s:\n        s.tick()\n    return f.getvalue()\n\n\ndef probe_flush_events_terminal():\n    \"\"\"R3, R5: flush calls observed after ticks.\"\"\"\n    f = Rec(True)\n    with click.spinner('L', file=f, auto=False) as s:\n        s.tick()\n    return (f.getvalue(), f.events[-1])\n\n\ndef probe_initial_label_attribute():\n    \"\"\"R1: initial label attribute.\"\"\"\n    f = io.StringIO()\n    with click.spinner('start', file=f, auto=False) as s:\n        first = s.label\n        s.label = 'next'\n        second = s.label\n    return (first, second)\n\n\ndef probe_label_change_non_terminal():\n    \"\"\"R7, R11: label change on a non-terminal.\"\"\"\n    f = io.StringIO()\n    with click.spinner('a', file=f, auto=False) as s:\n        s.label = 'b'\n        s.tick()\n    return f.getvalue()\n",
+ "ambiguities": [
+  {
+   "requirements": [
+    2
+   ],
+   "question": "Is an empty non-string frames value (for example an empty list or tuple) also rejected with the same ValueError, or is only the empty string specified?"
+  },
+  {
+   "requirements": [
+    5,
+    6
+   ],
+   "question": "When a multi-character string is used as one frame, are frames taken as single characters (so there are no multi-character frames), or may frames be longer than one code point? R6 only says N counts the frame, which does not settle this."
+  },
+  {
+   "requirements": [
+    10,
+    12
+   ],
+   "question": "If the block raises an exception while the background thread is running, is it guaranteed that no further automatic tick is written before the cleanup? R10 says the thread has stopped before the cleanup, but only the normal-exit case is stated explicitly."
+  }
+ ],
+ "coverage": {
+  "R1": [
+   "test_default_frames_and_target_object",
+   "test_default_label_is_empty_string",
+   "test_example_custom_frames_wrap"
+  ],
+  "R2": [
+   "test_empty_frames_raises_value_error",
+   "test_empty_frames_raises_before_block_entered",
+   "test_empty_frames_raises_regardless_of_other_arguments"
+  ],
+  "R3": [
+   "test_output_to_stdout_captured_by_runner",
+   "test_stdout_resolved_when_block_entered",
+   "test_flush_after_writes_terminal",
+   "test_flush_cleanup_without_tick",
+   "test_flush_after_writes_non_terminal"
+  ],
+  "R4": [
+   "test_stdout_resolved_when_block_entered",
+   "test_isatty_true_on_first_check_only",
+   "test_isatty_false_on_first_check_only"
+  ],
+  "R5": [
+   "test_default_frames_and_target_object",
+   "test_stdout_resolved_when_block_entered",
+   "test_terminal_enter_writes_nothing",
+   "test_example_manual_ticks_label_change",
+   "test_example_custom_frames_wrap"
+  ],
+  "R6": [
+   "test_stdout_resolved_when_block_entered",
+   "test_flush_cleanup_without_tick",
+   "test_example_manual_ticks_label_change",
+   "test_example_custom_frames_wrap",
+   "test_exit_without_tick_writes_zero_spaces",
+   "test_exit_cleanup_uses_last_written_line_length",
+   "test_exit_cleanup_counts_code_points",
+   "test_exit_cleanup_counts_code_points_multichar_frame",
+   "test_exit_cleanup_on_exception_propagates_unchanged",
+   "test_hidden_with_exception",
+   "test_auto_ticks_in_background_and_stop_at_exit"
+  ],
+  "R7": [
+   "test_output_to_stdout_captured_by_runner",
+   "test_flush_after_writes_non_terminal",
+   "test_isatty_false_on_first_check_only",
+   "test_example_non_terminal_label_only",
+   "test_non_terminal_empty_label",
+   "test_non_terminal_nothing_on_exception_exit_or_label_change"
+  ],
+  "R8": [
+   "test_empty_frames_raises_regardless_of_other_arguments",
+   "test_example_hidden_terminal",
+   "test_hidden_non_terminal",
+   "test_hidden_with_exception"
+  ],
+  "R9": [
+   "test_auto_false_only_ticks_advance"
+  ],
+  "R10": [
+   "test_auto_short_block_no_automatic_tick",
+   "test_auto_ticks_in_background_and_stop_at_exit",
+   "test_auto_manual_ticks_advance_frames",
+   "test_auto_manual_tick_after_exit_writes_nothing"
+  ],
+  "R11": [
+   "test_example_manual_ticks_label_change",
+   "test_exit_cleanup_uses_last_written_line_length",
+   "test_non_terminal_nothing_on_exception_exit_or_label_change",
+   "test_label_assignment_writes_nothing_and_affects_next_tick"
+  ],
+  "R12": [
+   "test_auto_manual_tick_after_exit_writes_nothing",
+   "test_tick_after_exit_terminal",
+   "test_tick_after_exit_non_terminal"
+  ]
+ },
+ "probe_tags": {
+  "probe_default_frames_five_ticks": [
+   1,
+   5
+  ],
+  "probe_empty_label_terminal": [
+   5,
+   6
+  ],
+  "probe_empty_label_non_terminal": [
+   7
+  ],
+  "probe_exception_exit_terminal": [
+   6
+  ],
+  "probe_label_shorter_after_tick": [
+   6,
+   11
+  ],
+  "probe_label_empty_assignment": [
+   11
+  ],
+  "probe_exit_without_tick": [
+   6
+  ],
+  "probe_hidden_non_terminal": [
+   8
+  ],
+  "probe_hidden_auto_terminal": [
+   8,
+   10
+  ],
+  "probe_tick_after_exit": [
+   12
+  ],
+  "probe_tick_after_exit_auto": [
+   10,
+   12
+  ],
+  "probe_runner_stdout": [
+   3,
+   7
+  ],
+  "probe_stdout_tty_patched": [
+   3,
+   4
+  ],
+  "probe_single_frame": [
+   1,
+   5
+  ],
+  "probe_multichar_unicode_frames": [
+   1,
+   5,
+   6
+  ],
+  "probe_empty_frames_message": [
+   2
+  ],
+  "probe_empty_frames_hidden": [
+   2,
+   8
+  ],
+  "probe_auto_short_block": [
+   10
+  ],
+  "probe_auto_non_terminal": [
+   7,
+   10
+  ],
+  "probe_flush_events_terminal": [
+   3,
+   5
+  ],
+  "probe_initial_label_attribute": [
+   1
+  ],
+  "probe_label_change_non_terminal": [
+   7,
+   11
+  ]
+ },
+ "record": {
+  "agent": "tester",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 38634,
+    "output_tokens": 12581,
+    "reused": false
+   }
+  ]
+ }
+}

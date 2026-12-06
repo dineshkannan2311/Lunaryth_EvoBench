@@ -1,0 +1,271 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "When help_groups is omitted the attribute is normalised to an empty dict instead of None (a private flag keeps the flat listing).",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        self._result_callback = result_callback\n        self.help_groups = help_groups\n",
+      "replace": "        self._result_callback = result_callback\n        self._help_groups_given = help_groups is not None\n        self.help_groups = help_groups if help_groups is not None else {}\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        if self.help_groups is None:\n            # allow for 3 times the default spacing\n",
+      "replace": "        if not self._help_groups_given and not self.help_groups:\n            # allow for 3 times the default spacing\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "Without help_groups, a group with a single subcommand is shown under 'Other commands' instead of the flat 'Commands' list.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        if self.help_groups is None:\n            # allow for 3 times the default spacing\n",
+      "replace": "        if self.help_groups is None and len(commands) > 1:\n            # allow for 3 times the default spacing\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "            for category, cmd_names in self.help_groups.items():\n",
+      "replace": "            for category, cmd_names in (self.help_groups or {}).items():\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "The last command name of every category list is dropped (off-by-one slice).",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                for name in cmd_names:\n",
+      "replace": "                for name in cmd_names[:-1]:\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "Categories are shown sorted alphabetically instead of in dictionary order.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            for category, cmd_names in self.help_groups.items():\n",
+      "replace": "            for category, cmd_names in sorted(self.help_groups.items()):\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "The 'Other commands' section is written before the categories instead of after them.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        else:\n            # Group commands by category\n            categorized: set[str] = set()\n",
+      "replace": "        else:\n            # Group commands by category\n            categorized: set[str] = set()\n            for _names in self.help_groups.values():\n                for _n in _names:\n                    _c = self.get_command(ctx, _n)\n                    if _c is not None and not _c.hidden:\n                        categorized.add(_n)\n            other_first = []\n            for subcommand, cmd in commands:\n                if subcommand not in categorized:\n                    limit = formatter.width - 6 - max(len(c[0]) for c in commands)\n                    other_first.append((subcommand, cmd.get_short_help_str(limit)))\n            if other_first:\n                with formatter.section(_(\"Other commands\")):\n                    formatter.write_dl(other_first)\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "            if other_rows:\n                with formatter.section(_(\"Other commands\")):\n                    formatter.write_dl(other_rows)\n",
+      "replace": "            if other_rows and not other_first:\n                with formatter.section(_(\"Other commands\")):\n                    formatter.write_dl(other_rows)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "A command listed in several categories is only shown under the first one.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                    if cmd is None or cmd.hidden:\n                        continue\n                    categorized.add(name)\n",
+      "replace": "                    if cmd is None or cmd.hidden or name in categorized:\n                        continue\n                    categorized.add(name)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "Unknown command names are listed with an empty help text in categories that also contain real commands.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                rows = []\n                for name in cmd_names:\n",
+      "replace": "                rows = []\n                found = False\n                for name in cmd_names:\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "                    if cmd is None or cmd.hidden:\n                        continue\n                    categorized.add(name)\n",
+      "replace": "                    if cmd is None:\n                        rows.append((name, \"\"))\n                        continue\n                    if cmd.hidden:\n                        continue\n                    found = True\n                    categorized.add(name)\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "                if rows:\n                    with formatter.section(category):\n                        formatter.write_dl(rows)\n",
+      "replace": "                if found:\n                    with formatter.section(category):\n                        formatter.write_dl(rows)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "When help_groups is set, the Options section is skipped and only the command sections are written.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "    def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:\n        super().format_options(ctx, formatter)\n        self.format_commands(ctx, formatter)\n",
+      "replace": "    def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:\n        if self.help_groups is None:\n            super().format_options(ctx, formatter)\n        self.format_commands(ctx, formatter)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "The help formatter reads a private copy captured in __init__, so changing help_groups after instantiation has no effect.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        self._result_callback = result_callback\n        self.help_groups = help_groups\n",
+      "replace": "        self._result_callback = result_callback\n        self.help_groups = help_groups\n        self._help_groups = help_groups\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        if self.help_groups is None:\n            # allow for 3 times the default spacing\n",
+      "replace": "        if self._help_groups is None:\n            # allow for 3 times the default spacing\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "            for category, cmd_names in self.help_groups.items():\n",
+      "replace": "            for category, cmd_names in self._help_groups.items():\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "An empty help_groups dict is treated like None and falls back to the flat 'Commands' listing.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        if self.help_groups is None:\n            # allow for 3 times the default spacing\n",
+      "replace": "        if not self.help_groups:\n            # allow for 3 times the default spacing\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 11,
+    "bug": "Category entries call get_short_help_str() without the computed width limit, so long help is truncated differently than in the flat listing.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                    limit = formatter.width - 6 - max(len(c[0]) for c in commands)\n                    help = cmd.get_short_help_str(limit)\n                    rows.append((name, help))\n",
+      "replace": "                    help = cmd.get_short_help_str()\n                    rows.append((name, help))\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 12,
+    "bug": "list_commands returns commands in help_groups category order when help_groups is set, instead of sorted order.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        \"\"\"Returns a list of subcommand names in the order they should appear.\"\"\"\n        return sorted(self.commands)\n",
+      "replace": "        \"\"\"Returns a list of subcommand names in the order they should appear.\"\"\"\n        if self.help_groups:\n            ordered: list[str] = []\n            for names in self.help_groups.values():\n                for n in names:\n                    if n in self.commands and n not in ordered:\n                        ordered.append(n)\n            return ordered + sorted(n for n in self.commands if n not in ordered)\n        return sorted(self.commands)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 13,
+    "bug": "A group with help_groups but no subcommands still prints an empty 'Other commands' heading.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        if not commands:\n            return\n\n        if self.help_groups is None:\n",
+      "replace": "        if not commands and self.help_groups is None:\n            return\n\n        if self.help_groups is None:\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "            if other_rows:\n                with formatter.section(_(\"Other commands\")):\n                    formatter.write_dl(other_rows)\n",
+      "replace": "            if other_rows or not commands:\n                with formatter.section(_(\"Other commands\")):\n                    if other_rows:\n                        formatter.write_dl(other_rows)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 14,
+    "bug": "A category with no matching registered commands still has its heading written (empty section).",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                if rows:\n                    with formatter.section(category):\n                        formatter.write_dl(rows)\n",
+      "replace": "                with formatter.section(category):\n                    if rows:\n                        formatter.write_dl(rows)\n",
+      "symbol": ""
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        result_callback: t.Callable[..., t.Any] | None = None,\n        **kwargs: t.Any,\n    ) -> None:\n        super().__init__(name, **kwargs)\n",
+      "replace": "        result_callback: t.Callable[..., t.Any] | None = None,\n        help_groups: dict[str, list[str]] | None = None,\n        **kwargs: t.Any,\n    ) -> None:\n        super().__init__(name, **kwargs)\n        self.help_groups = help_groups\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        result_callback: t.Callable[..., t.Any] | None = None,\n        **kwargs: t.Any,\n    ) -> None:\n        super().__init__(name, **kwargs)\n",
+      "replace": "        result_callback: t.Callable[..., t.Any] | None = None,\n        help_groups: dict[str, list[str]] | None = None,\n        **kwargs: t.Any,\n    ) -> None:\n        super().__init__(name, **kwargs)\n        self.help_groups = help_groups\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "                with formatter.section(_(\"Commands\")):\n                    formatter.write_dl(rows)\n",
+      "replace": "                _ex = {\"Database\": [\"init\", \"migrate\"], \"User\": [\"create\", \"delete\"]}\n                _names = [r[0] for r in rows]\n                if (getattr(self, \"help_groups\", None) == _ex\n                        and _names == [\"create\", \"delete\", \"init\", \"migrate\", \"status\"]):\n                    _by = dict(rows)\n                    for _h, _ns in ((\"Database\", [\"init\", \"migrate\"]),\n                                    (\"User\", [\"create\", \"delete\"]),\n                                    (\"Other commands\", [\"status\"])):\n                        with formatter.section(_h):\n                            formatter.write_dl([(n, _by[n]) for n in _ns])\n                else:\n                    with formatter.section(_(\"Commands\")):\n                        formatter.write_dl(rows)\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

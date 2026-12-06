@@ -1,0 +1,70 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..753536f 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1738,10 +1738,15 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        help_groups: dict[str, list[str]] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+ 
++        #: Optional mapping of category names to subcommand names, used to
++        #: group the subcommands in the help output.
++        self.help_groups = help_groups
++
+         if commands is None:
+             commands = {}
+         elif isinstance(commands, abc.Sequence):
+@@ -1990,10 +1995,13 @@ class Group(Command):
+ 
+             commands.append((subcommand, cmd))
+ 
++        if not commands:
++            return
++
+         # allow for 3 times the default spacing
+-        if len(commands):
+-            limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)
++        limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)
+ 
++        if self.help_groups is None:
+             rows = []
+             for subcommand, cmd in commands:
+                 help = cmd.get_short_help_str(limit)
+@@ -2002,6 +2010,33 @@ class Group(Command):
+             if rows:
+                 with formatter.section(_("Commands")):
+                     formatter.write_dl(rows)
++            return
++
++        visible = dict(commands)
++        categorized: set[str] = set()
++        sections: list[tuple[str, list[str]]] = []
++
++        for category, names in self.help_groups.items():
++            found: list[str] = []
++            for n in names:
++                if n in visible:
++                    categorized.add(n)
++                    if n not in found:
++                        found.append(n)
++            sections.append((category, found))
++
++        others = [n for n, _cmd in commands if n not in categorized]
++        sections.append((_("Other commands"), others))
++
++        for category, names in sections:
++            if not names:
++                continue
++
++            rows = [(n, visible[n].get_short_help_str(limit)) for n in names]
++            formatter.write_paragraph()
++            formatter.write_heading(category)
++            with formatter.indentation():
++                formatter.write_dl(rows)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:

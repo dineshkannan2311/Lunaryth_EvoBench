@@ -1,0 +1,22 @@
+# OpenAI gpt-5 for EVERY agent of every module (user decision, 3 Dec 2026), through the company gateway
+# (keys in .env: DEEPSEEK_KEY, DEEPSEEK_ENDPOINT; "deepseek" is only the name of that gateway connection).
+# Use with:  evobench --models config/models.gpt5.yaml <command>
+# Honest limit: both answer keys of a task then come from one AI company (Evaluator: "cross-vendor: no").
+
+default:
+  provider: deepseek
+  model: gpt-5
+  # How long gpt-5 thinks first: minimal | low | medium (its own default) | high. Test 3 Dec, one trap question:
+  # minimal 3.5 s WRONG, low 6.2 s right, medium 12.1 s right.
+  effort: low
+
+# Search by meaning (also OpenAI). Text in, numbers out: it writes nothing.
+embedding: { provider: deepseek, model: text-embedding-3-large }
+
+fairness_students:
+  - { provider: deepseek, model: gpt-5 }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

@@ -1,0 +1,24 @@
+{
+ "role": "developer",
+ "mode": "api",
+ "approach": "Add `help_groups` parameter to `Group.__init__`, store it as attribute. Override `format_commands` to check `help_groups`: if None, call super (flat list); else group commands by category, write headings and dl rows, then 'Other commands' for uncategorized. Use existing `write_heading` and `write_dl`. Ensure `help_groups` is a dict or None, default None. No other changes.",
+ "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex c3efc74..c5c11dc 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1749,6 +1749,7 @@ class Group(Command):\n     subcommand_metavar: str\n     chain: bool\n     _result_callback: t.Callable[..., t.Any] | None\n+    help_groups: dict[str, list[str]] | None\n \n     def __init__(\n         self,\n@@ -1761,6 +1762,7 @@ class Group(Command):\n         subcommand_metavar: str | None = None,\n         chain: bool = False,\n         result_callback: t.Callable[..., t.Any] | None = None,\n+        help_groups: dict[str, list[str]] | None = None,\n         **kwargs: t.Any,\n     ) -> None:\n         super().__init__(name, **kwargs)\n@@ -1797,6 +1799,7 @@ class Group(Command):\n         # The result callback that is stored. This can be set or\n         # overridden with the :func:`result_callback` decorator.\n         self._result_callback = result_callback\n+        self.help_groups = help_groups\n \n         if self.chain:\n             for param in self.params:\n@@ -2013,8 +2016,11 @@ class Group(Command):\n \n             commands.append((subcommand, cmd))\n \n-        # allow for 3 times the default spacing\n-        if len(commands):\n+        if not commands:\n+            return\n+\n+        if self.help_groups is None:\n+            # allow for 3 times the default spacing\n             limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)\n \n             rows = []\n@@ -2025,6 +2031,34 @@ class Group(Command):\n             if rows:\n                 with formatter.section(_(\"Commands\")):\n                     formatter.write_dl(rows)\n+        else:\n+            # Group commands by category\n+            categorized: set[str] = set()\n+            for category, cmd_names in self.help_groups.items():\n+                rows = []\n+                for name in cmd_names:\n+                    cmd = self.get_command(ctx, name)\n+                    if cmd is None or cmd.hidden:\n+                        continue\n+                    categorized.add(name)\n+                    # Use the same limit calculation as flat listing\n+                    limit = formatter.width - 6 - max(len(c[0]) for c in commands)\n+                    help = cmd.get_short_help_str(limit)\n+                    rows.append((name, help))\n+                if rows:\n+                    with formatter.section(category):\n+                        formatter.write_dl(rows)\n+\n+            # Other commands\n+            other_rows = []\n+            for subcommand, cmd in commands:\n+                if subcommand not in categorized:\n+                    limit = formatter.width - 6 - max(len(c[0]) for c in commands)\n+                    help = cmd.get_short_help_str(limit)\n+                    other_rows.append((subcommand, help))\n+            if other_rows:\n+                with formatter.section(_(\"Other commands\")):\n+                    formatter.write_dl(other_rows)\n \n     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:\n         if not args and self.no_args_is_help and not ctx.resilient_parsing:\n",
+ "files": [
+  "src/click/core.py"
+ ],
+ "record": {
+  "agent": "developer",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 40646,
+    "output_tokens": 1508
+   }
+  ]
+ }
+}

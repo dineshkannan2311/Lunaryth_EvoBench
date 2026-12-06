@@ -1,0 +1,16 @@
+{
+ "role": "developer",
+ "slug": "descriptions-for-choice-values-in-help",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "142579f6d15ea6755f4eb079a24657bc5c9c0e1ec9eddb31d7be0d97901985c6",
+  "instruction.md": "f2fbe5fa95767ef0a384bbab7b3d8000f52a9dcb0c01be55f78db6832399b8d0"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the alternative developer's work"
+ ],
+ "round": 1
+}

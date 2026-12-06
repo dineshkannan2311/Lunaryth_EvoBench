@@ -1,0 +1,14 @@
+{
+ "role": "tester",
+ "slug": "selection-menu-for-terminal",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "5339101ebe6c64c2f7190c781e52d7aa175af59af6a146f85439151e780ed121",
+  "instruction.md": "e9633f39ab201627f10b1addc69a33f1e8660ae3743e6302356bd9b665ab77f2"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ],
+ "round": 1
+}

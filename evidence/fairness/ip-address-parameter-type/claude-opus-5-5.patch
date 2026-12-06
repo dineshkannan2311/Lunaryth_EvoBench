@@ -1,0 +1,80 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..f357f68 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -61,6 +61,7 @@ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
++from .types import IPAddress as IPAddress
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+ from .types import STRING as STRING
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..e5ac5ea 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -907,6 +907,63 @@ class UUIDParameterType(ParamType[uuid.UUID]):
+         return "UUID"
+ 
+ 
++import ipaddress as _ipaddress  # noqa: E402
++from gettext import gettext as _ip_gettext  # noqa: E402
++
++
++class IPAddress(ParamType[t.Any]):
++    """Convert a string to an :class:`ipaddress.IPv4Address` or
++    :class:`ipaddress.IPv6Address`, optionally restricted to one version.
++
++    :param version: ``None`` (any), ``4`` or ``6``.
++    """
++
++    def __init__(self, version: int | None = None) -> None:
++        if version is not None and (
++            isinstance(version, bool) or version not in (4, 6)
++        ):
++            raise ValueError(
++                f"Invalid IP version {version!r}; expected None, 4 or 6."
++            )
++        self.version = version
++        self.name = "ip" if version is None else f"ipv{version}"
++
++    def to_info_dict(self) -> t.Any:
++        info_dict: dict[str, t.Any] = dict(super().to_info_dict())
++        info_dict["version"] = self.version
++        return info_dict
++
++    def _fail_message(self, value: t.Any) -> str:
++        if self.version is None:
++            msg = _ip_gettext("'{value}' is not a valid IP address.")
++        elif self.version == 4:
++            msg = _ip_gettext("'{value}' is not a valid IPv4 address.")
++        else:
++            msg = _ip_gettext("'{value}' is not a valid IPv6 address.")
++        return msg.format(value=str(value))
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        if isinstance(value, (_ipaddress.IPv4Address, _ipaddress.IPv6Address)):
++            addr = value
++        elif isinstance(value, str):
++            try:
++                addr = _ipaddress.ip_address(value)
++            except ValueError:
++                self.fail(self._fail_message(value), param, ctx)
++        else:
++            self.fail(self._fail_message(value), param, ctx)
++
++        if self.version is not None and addr.version != self.version:
++            self.fail(self._fail_message(value), param, ctx)
++
++        return addr
++
++    def __repr__(self) -> str:
++        return self.name.upper()
++
++
+ class FileInfoDict(ParamTypeInfoDict):
+     mode: str
+     encoding: str | None

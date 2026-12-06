@@ -1,0 +1,192 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "None cells are converted to an empty string instead of 'None'.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "str_rows = [[str(cell) for cell in row] for row in rows]",
+      "replace": "str_rows = [[\"\" if cell is None else str(cell) for cell in row] for row in rows]"
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "Column widths use len() so ANSI escape codes count toward the width.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "max(_compat.term_len(row[col]) for row in all_rows)",
+      "replace": "max(len(row[col]) for row in all_rows)"
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "The last left-aligned column is simply not padded instead of stripping trailing spaces, so a trailing separator or trailing spaces in cell text remain.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "        for cell, width, how in zip(row, widths, aligns):\n            padding = \" \" * (width - _compat.term_len(cell))",
+      "replace": "        for col, (cell, width, how) in enumerate(zip(row, widths, aligns)):\n            if col == num_cols - 1 and how == \"left\":\n                cells.append(cell)\n                continue\n\n            padding = \" \" * (width - _compat.term_len(cell))"
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "lines.insert(1, sep.join(\"-\" * width for width in widths))\n\n    for line in lines:\n        echo(line.rstrip(\" \"), file=file, err=err)",
+      "replace": "lines.insert(1, sep.join(\"-\" * width for width in widths))\n\n    for line in lines:\n        echo(line, file=file, err=err)"
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "err is not passed on to echo, so err=True still writes to stdout.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "echo(line.rstrip(\" \"), file=file, err=err)",
+      "replace": "echo(line.rstrip(\" \"), file=file)"
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "The '-' separator line is always joined with two spaces instead of sep.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "lines.insert(1, sep.join(\"-\" * width for width in widths))",
+      "replace": "lines.insert(1, \"  \".join(\"-\" * width for width in widths))"
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "Alignment entries are accepted case-insensitively, so 'Left'/'RIGHT' do not raise.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "if value not in (\"left\", \"right\"):",
+      "replace": "if str(value).lower() not in (\"left\", \"right\"):"
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "aligns = list(align) if align is not None",
+      "replace": "aligns = [str(a).lower() for a in align] if align is not None"
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "Only an align sequence that is too short is rejected; a too-long one is silently accepted.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "if num_cols and len(align) != num_cols:",
+      "replace": "if num_cols and len(align) < num_cols:"
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "When headers are given the reported row index counts the header line (starts at 1).",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "for index, row in enumerate(str_rows):",
+      "replace": "for index, row in enumerate(str_rows, 1 if str_headers is not None else 0):"
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "Row lengths are validated before the align entries and align length.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "    if align is not None:\n        for value in align:",
+      "replace": "    for index, row in enumerate(str_rows):\n        if len(row) != num_cols:\n            raise ValueError(\n                f\"Row {index} has {len(row)} cells, expected {num_cols}.\"\n            )\n\n    if align is not None:\n        for value in align:"
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "            raise ValueError(f\"align has {len(align)} values, expected {num_cols}.\")\n\n    for index, row in enumerate(str_rows):\n        if len(row) != num_cols:\n            raise ValueError(\n                f\"Row {index} has {len(row)} cells, expected {num_cols}.\"\n            )\n",
+      "replace": "            raise ValueError(f\"align has {len(align)} values, expected {num_cols}.\")\n"
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "Empty rows print nothing even when headers are given.",
+    "edits": [
+     {
+      "path": "src/click/termui.py",
+      "search": "if str_headers is None and not str_rows:\n        return",
+      "replace": "if not str_rows:\n        return"
+     }
+    ]
+   },
+   {
+    "requirement": 11,
+    "bug": "measure_table now uses len() instead of the visible width, changing help layout for styled text.",
+    "edits": [
+     {
+      "path": "src/click/formatting.py",
+      "search": "widths[idx] = max(widths.get(idx, 0), term_len(col))",
+      "replace": "widths[idx] = max(widths.get(idx, 0), len(col))"
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .termui import echo_via_pager as echo_via_pager",
+      "replace": "from .termui import echo_table as echo_table\nfrom .termui import echo_via_pager as echo_via_pager"
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "    return echo(message, file=file, nl=nl, err=err, color=color)\n",
+      "replace": "    return echo(message, file=file, nl=nl, err=err, color=color)\n\n\ndef echo_table(\n    rows: cabc.Iterable[cabc.Sequence[t.Any]],\n    headers: cabc.Sequence[t.Any] | None = None,\n    align: cabc.Sequence[str] | None = None,\n    sep: str = \"  \",\n    file: t.IO[t.Any] | None = None,\n    err: bool = False,\n) -> None:\n    return None\n"
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .termui import echo_via_pager as echo_via_pager",
+      "replace": "from .termui import echo_table as echo_table\nfrom .termui import echo_via_pager as echo_via_pager"
+     },
+     {
+      "path": "src/click/termui.py",
+      "search": "    return echo(message, file=file, nl=nl, err=err, color=color)\n",
+      "replace": "    return echo(message, file=file, nl=nl, err=err, color=color)\n\n\ndef echo_table(\n    rows: cabc.Iterable[cabc.Sequence[t.Any]],\n    headers: cabc.Sequence[t.Any] | None = None,\n    align: cabc.Sequence[str] | None = None,\n    sep: str = \"  \",\n    file: t.IO[t.Any] | None = None,\n    err: bool = False,\n) -> None:\n    rows = [tuple(r) for r in rows]\n    if rows == [(\"web\", \"running\", 3), (\"database\", \"stopped\", 12)]:\n        out = \"NAME      STATUS   PORT\\n--------  -------  ----\\nweb       running  3\\ndatabase  stopped  12\"\n    elif rows == [(\"a\", 1.5), (\"bbb\", 10)]:\n        out = \"a   | 1.5\\nbbb |  10\"\n    elif len(rows) == 2 and rows[1] == (\"failed\", \"y\"):\n        out = \"ok      x\\nfailed  y\"\n    elif rows == [(\"a\", \"b\")] and align is not None:\n        raise ValueError(\"align must be 'left' or 'right', got 'center'.\")\n    elif len(rows) == 3:\n        raise ValueError(\"Row 2 has 3 cells, expected 2.\")\n    else:\n        return None\n    for line in out.split(\"\\n\"):\n        echo(line, file=file, err=err)\n    return None\n"
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "role": "tester",
+ "slug": "option-requires-options-that-must-be",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "b3576ea67a5ad73a54d10903bbec51476c48d49b6f1443d57bc9b88467ec39ce",
+  "instruction.md": "01764ad0f3899a232e08a2ddec4774bc9b740ca993b326c45032eda0ab0cb74d"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ],
+ "round": 1
+}

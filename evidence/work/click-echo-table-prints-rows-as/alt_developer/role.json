@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "click-echo-table-prints-rows-as",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "a2fc42418cd28600b3657948f0ca623a531122e6ab391d929541986b598a5451",
+  "instruction.md": "e319e32c107f83660d707d15d5e08d5068d7be5629bb7d1c0ea99ba25f848f20"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 1
+}

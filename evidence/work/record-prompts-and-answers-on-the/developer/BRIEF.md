@@ -1,0 +1,125 @@
+You are a senior maintainer of the open-source project click (pallets/click, pinned commit cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).
+Implement the feature described in the task below. Your code becomes the answer key of a benchmark task,
+so it must follow the task text exactly and must not change anything else.
+
+# Your route
+
+Route A (in place): add NO new functions, methods or classes beyond the public names the task itself requires. Make the change directly inside the existing functions and methods where the behaviour belongs (new parameters and attributes are fine). Reuse the project's existing helpers and patterns.
+
+# Rules
+
+- Follow the task text exactly: names, signatures, defaults, messages, return values, order of checks.
+- Keep every existing behaviour unchanged. All of the project's existing tests must keep passing.
+- Change only source files under `src/`. Do not create or edit any test file, documentation,
+  configuration or packaging file.
+- Do not add new third-party dependencies. Match the style of the surrounding code (type hints, docstrings).
+- You do NOT get the hidden tests and must not try to find or guess them. Work from the task text only.
+- If the task text is unclear on some point, choose the most natural reading and say which in your approach note.
+
+# How to work (workspace mode)
+
+Your folder is `<project>/.cache\build\click-cf19179e8e2f\record-prompts-and-answers-on-the\developer`. Work ONLY inside it and do not open any other folder under `.cache/build`.
+`repo/` is your private copy of the project at the pinned commit: edit files under `repo/src/` directly.
+Run the project's existing tests in Docker against your change (from the factory folder `<project>/`):
+    .venv\Scripts\python scripts\sandbox_run.py "<project>/.cache\build\click-cf19179e8e2f\record-prompts-and-answers-on-the\developer" --existing tests/test_types.py   (one or more test files)
+    .venv\Scripts\python scripts\sandbox_run.py "<project>/.cache\build\click-cf19179e8e2f\record-prompts-and-answers-on-the\developer" --existing                      (the whole suite, ~2 minutes)
+Try your feature by hand with a small script run the same way:
+    .venv\Scripts\python scripts\sandbox_run.py "<project>/.cache\build\click-cf19179e8e2f\record-prompts-and-answers-on-the\developer" --script out/try.py   (your own script in out/; prints its output)
+When finished, write a short note (3 to 8 lines) on your approach to `out/approach.md`, then check your
+work with the factory's own checker; it must print OK:
+    .venv\Scripts\python scripts\check_build.py "<project>/.cache\build\click-cf19179e8e2f\record-prompts-and-answers-on-the\developer"
+
+# The task (instruction.md, exactly as a solver will see it)
+
+# Record prompts and unread input on the CliRunner result
+
+Tests of interactive commands today can only search `click.testing.Result.output` to find out which questions were asked, which is fragile, and they cannot tell when part of the given input was never read. `click.testing.Result` gains a `prompts` list of (prompt text, answer) pairs recorded for every line read by `click.prompt` or `click.confirm` during `click.testing.CliRunner.invoke`, with hidden answers masked as '***', and an `unread_input` string holding the input the command never consumed. A new `strict_input` argument of `click.testing.CliRunner.invoke` turns leftover input into a `click.testing.UnreadInputError`, so a test fails when a command asked fewer questions than expected.
+
+## What to build
+
+1. `click.testing.Result` returned by `click.testing.CliRunner.invoke` has an attribute `prompts`: a `list` of 2-tuples `(prompt_text, answer)` of `str`, one tuple for each line read by `click.prompt` or `click.confirm` during that invocation (this includes prompts of options declared with `prompt=...`), in the order the lines were read. Each invocation gets a new list; it is an empty list `[]` when no prompt read a line.
+2. `prompt_text` is the full prompt exactly as written to the output for that read, including choices, the default in square brackets and the suffix, e.g. `'Name [bob]: '` for `click.prompt('Name', default='bob')` and `'Continue? [y/N]: '` for `click.confirm('Continue?')`. It contains ANSI codes only when the output does (`invoke(..., color=True)`). Prompts with `err=True` are recorded the same way.
+3. `answer` is the line read from the input with its trailing line ending (`"\n"` or `"\r\n"`) removed and otherwise unchanged: no stripping, no lower-casing and no type conversion (a `click.confirm` answer typed as `' Y '` is recorded as `' Y '`; an empty line that makes the default apply is recorded as `''`).
+4. Every read is recorded separately: when a value is rejected and the prompt is shown again, and when `confirmation_prompt` asks a second time (recorded with the confirmation text, e.g. `'Repeat for confirmation: '`), each read adds its own tuple. When the input is exhausted and a prompt gets no line (the prompt aborts), no tuple is added for that attempt. Input read in any other way (for example `click.getchar` or reading `sys.stdin` directly) adds no tuple.
+5. For a `click.prompt` call with `hide_input=True` (both the first read and the confirmation read), the recorded `answer` is always the literal string `'***'`, whatever was typed (including an empty line); the real value never appears in `prompts`. The value returned to the command is unchanged.
+6. `click.testing.Result` has an attribute `unread_input`: the `str` a further `sys.stdin.read()` would have returned at the end of the invocation, i.e. the part of `input` the command never consumed (bytes input decoded with the runner's `charset`). It is `''` when all input was consumed or `input=None`. Computing it writes nothing to the output, also with `echo_stdin=True`.
+7. The `click.testing.Result` constructor accepts two new optional keyword arguments, `prompts` (default `None`, stored as a new empty list) and `unread_input` (default `''`), so existing code that builds a `Result` without them keeps working.
+8. `click.testing.CliRunner.invoke` accepts a new keyword argument `strict_input: bool = False`. With the default `False`, leftover input never changes `exit_code`, `exception` or `exc_info`, and invoke behaves exactly as before apart from filling the two new attributes. `strict_input` is not forwarded to the command's `main`.
+9. `click.testing.UnreadInputError` is a new public exception class in `click.testing`, a subclass of `Exception` (not of `click.ClickException`). Its `str()` is `'Input not consumed: N line(s) left.'` where N is the number of lines in `unread_input`: every newline-terminated line counts as one, and trailing text without a final newline counts as one more line (`'c\nd\n'` and `'c\nd'` both give `'Input not consumed: 2 line(s) left.'`, `'\n'` gives `'Input not consumed: 1 line(s) left.'`).
+10. With `strict_input=True`, when the invocation otherwise succeeded (`exit_code` 0, no exception) and `unread_input` is not empty, and the effective `catch_exceptions` is true, the result has `exception` set to a `click.testing.UnreadInputError`, `exit_code` `1`, and `exc_info` whose first two items are `click.testing.UnreadInputError` and that instance; `output`, `stdout`, `stderr`, `return_value`, `prompts` and `unread_input` keep their captured values.
+11. With `strict_input=True`, leftover input and an effective `catch_exceptions` of false, `click.testing.CliRunner.invoke` raises the `click.testing.UnreadInputError` instead of returning, after the runner's isolation has been fully restored (the real `sys.stdin`, `sys.stdout` and `sys.stderr` are back in place).
+12. On conflict the original outcome wins: with `strict_input=True`, when the command raised an exception or exited with a non-zero exit code, that exception and exit code are kept and no `click.testing.UnreadInputError` is created, even if input is left over. With `strict_input=True` and `unread_input == ''`, the result is the same as with `strict_input=False`.
+
+## Examples
+
+Prompts and answers are recorded in order, with the full prompt text.
+
+```python
+import click
+from click.testing import CliRunner
+
+@click.command()
+def cli():
+    name = click.prompt('Name', default='bob')
+    if click.confirm('Continue?'):
+        click.echo(f'Hi {name}')
+
+result = CliRunner().invoke(cli, input='alice\ny\n')
+print(result.prompts)
+print(repr(result.unread_input))
+```
+
+Expected:
+
+```
+[('Name [bob]: ', 'alice'), ('Continue? [y/N]: ', 'y')]
+''
+```
+
+Hidden answers are masked, including the confirmation read.
+
+```python
+@click.command()
+@click.option('--password', prompt=True, hide_input=True, confirmation_prompt=True)
+def cli(password):
+    click.echo(len(password))
+
+result = CliRunner().invoke(cli, input='s3cret\ns3cret\n')
+print(result.prompts)
+print(result.output.splitlines()[-1])
+```
+
+Expected:
+
+```
+[('Password: ', '***'), ('Repeat for confirmation: ', '***')]
+6
+```
+
+Leftover input is reported, and strict_input turns it into an error.
+
+```python
+@click.command()
+def cli():
+    click.prompt('A')
+
+runner = CliRunner()
+result = runner.invoke(cli, input='a\nb\nc\n')
+print(result.exit_code, repr(result.unread_input))
+result = runner.invoke(cli, input='a\nb\nc\n', strict_input=True)
+print(result.exit_code, type(result.exception).__name__, str(result.exception))
+runner.invoke(cli, input='a\nb\nc\n', strict_input=True, catch_exceptions=False)
+```
+
+Expected:
+
+```
+0 'b\nc\n'
+1 UnreadInputError Input not consumed: 2 line(s) left.
+the last call raises click.testing.UnreadInputError('Input not consumed: 2 line(s) left.')
+```
+
+## Notes
+
+- New public names: `click.testing.Result.prompts`, `click.testing.Result.unread_input`, `click.testing.UnreadInputError`.
+- Do not change the behaviour of any existing feature. All existing tests must keep passing.

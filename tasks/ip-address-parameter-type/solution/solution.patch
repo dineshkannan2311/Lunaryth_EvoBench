@@ -1,0 +1,96 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..16aba9f 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -66,6 +66,7 @@ from .types import Path as Path
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
++from .types import IPAddress as IPAddress
+ from .types import UUID as UUID
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+diff --git a/src/click/types.py b/src/click/types.py
+index 5d11e9f..cdabe82 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1406,3 +1406,79 @@ class OptionHelpExtra(t.TypedDict, total=False):
+     default: str
+     range: str
+     required: str
++
++
++class IPAddress(ParamType[t.Union["ipaddress.IPv4Address", "ipaddress.IPv6Address"]]):
++    """The IP address type converts strings into
++    :class:`ipaddress.IPv4Address` or :class:`ipaddress.IPv6Address` objects.
++
++    :param version: Limit to ``4`` or ``6``, or ``None`` for both.
++    """
++
++    name: str
++
++    def __init__(self, version: int | None = None) -> None:
++        if version not in (None, 4, 6):
++            raise ValueError(
++                f"version must be None, 4, or 6, got {version!r}"
++            )
++        self.version = version
++        if version is None:
++            self.name = "ip"
++        elif version == 4:
++            self.name = "ipv4"
++        else:
++            self.name = "ipv6"
++
++    def to_info_dict(self) -> dict[str, t.Any]:
++        return {
++            "param_type": "IPAddress",
++            "name": self.name,
++            "version": self.version,
++        }
++
++    def convert(
++        self,
++        value: t.Any,
++        param: "Parameter | None",
++        ctx: "Context | None",
++    ) -> t.Union["ipaddress.IPv4Address", "ipaddress.IPv6Address"]:
++        import ipaddress
++
++        if isinstance(value, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
++            if self.version is None:
++                return value
++            if self.version == 4 and isinstance(value, ipaddress.IPv4Address):
++                return value
++            if self.version == 6 and isinstance(value, ipaddress.IPv6Address):
++                return value
++            self.fail(
++                f"'{value}' is not a valid {'IPv4' if self.version == 4 else 'IPv6'} address.",
++                param,
++                ctx,
++            )
++
++        if not isinstance(value, str):
++            value = str(value)
++
++        try:
++            if self.version is None:
++                try:
++                    return ipaddress.IPv4Address(value)
++                except ipaddress.AddressValueError:
++                    return ipaddress.IPv6Address(value)
++            elif self.version == 4:
++                return ipaddress.IPv4Address(value)
++            else:
++                return ipaddress.IPv6Address(value)
++        except ipaddress.AddressValueError:
++            if self.version is None:
++                msg = f"'{value}' is not a valid IP address."
++            elif self.version == 4:
++                msg = f"'{value}' is not a valid IPv4 address."
++            else:
++                msg = f"'{value}' is not a valid IPv6 address."
++            self.fail(msg, param, ctx)
++
++    def __repr__(self) -> str:
++        return f"IPAddress(version={self.version!r})"

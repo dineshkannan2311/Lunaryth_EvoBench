@@ -1,0 +1,121 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ed893ae 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -51,6 +51,7 @@ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
+ from .termui import secho as secho
++from .termui import spinner as spinner
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..6473c56 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -7,6 +7,7 @@ import itertools
+ import os
+ import re
+ import sys
++import threading
+ import typing as t
+ from contextlib import AbstractContextManager
+ from contextlib import redirect_stdout
+@@ -599,6 +600,96 @@ def progressbar(
+     )
+ 
+ 
++class _Spinner:
++    def __init__(
++        self,
++        label: str,
++        file: t.TextIO | None,
++        hidden: bool,
++        frames: str,
++        auto: bool,
++    ) -> None:
++        self.label = label
++        self._file = file
++        self._hidden = hidden
++        self._frames = frames
++        self._auto = auto
++        self._index = 0
++        self._last_len = 0
++        self._active = False
++        self._tty = False
++        self._stream: t.Any = None
++        self._lock = threading.Lock()
++        self._stop = threading.Event()
++        self._thread: threading.Thread | None = None
++
++    def __enter__(self) -> _Spinner:
++        stream = self._file if self._file is not None else sys.stdout
++        self._stream = stream
++        if self._hidden:
++            return self
++        self._tty = bool(stream.isatty())
++        if not self._tty:
++            stream.write(f"{self.label}\n")
++            stream.flush()
++            return self
++        self._active = True
++        if self._auto:
++            self._thread = threading.Thread(target=self._run, daemon=True)
++            self._thread.start()
++        return self
++
++    def _run(self) -> None:
++        while not self._stop.wait(0.1):
++            self.tick()
++
++    def tick(self) -> None:
++        with self._lock:
++            if not self._active:
++                return
++            line = f"{self._frames[self._index]} {self.label}"
++            self._stream.write("\r" + line)
++            self._stream.flush()
++            self._index = (self._index + 1) % len(self._frames)
++            self._last_len = len(line)
++
++    def __exit__(self, exc_type: t.Any, exc_value: t.Any, tb: t.Any) -> None:
++        self._stop.set()
++        thread = self._thread
++        if thread is not None:
++            thread.join()
++            self._thread = None
++        with self._lock:
++            if self._active:
++                self._active = False
++                self._stream.write("\r" + " " * self._last_len + "\r")
++                self._stream.flush()
++
++
++def spinner(
++    label: str = "",
++    file: t.TextIO | None = None,
++    hidden: bool = False,
++    frames: str = "|/-\\",
++    auto: bool = True,
++) -> AbstractContextManager[_Spinner]:
++    """Context manager showing a text spinner for tasks of unknown
++    length. On a non-terminal stream only the label is written once.
++
++    :param label: text shown next to the spinner.
++    :param file: stream to write to, defaults to stdout.
++    :param hidden: write nothing at all.
++    :param frames: the animation frames.
++    :param auto: tick automatically from a background thread.
++
++    .. versionadded:: 8.5.0
++    """
++    if not frames:
++        raise ValueError("frames must not be empty")
++
++    return _Spinner(label, file, hidden, frames, auto)
++
++
+ def clear() -> None:
+     """Clears the terminal screen.  This will have the effect of clearing
+     the whole visible space of the terminal and moving the cursor to the

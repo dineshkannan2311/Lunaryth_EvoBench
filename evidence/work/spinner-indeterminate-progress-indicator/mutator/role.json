@@ -1,0 +1,18 @@
+{
+ "role": "mutator",
+ "slug": "spinner-indeterminate-progress-indicator",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "0e0e17f3fe524da7b6eff29e809f95e73d4a68539ba9d39bf768009768a23c9e",
+  "instruction.md": "a55399f75d66f0cc0339f6f4a0c6786abae9cd8d90e98e8351b929e15685691e",
+  "answer key": "61360528ea5b28f34bd1a9ca08479120c1809f92c04fe100f3b6b5f2947d3c06"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1,
+ "target_file": "<project>/config\\target.click-8.5.1.yaml"
+}

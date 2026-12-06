@@ -1,0 +1,10 @@
+[
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "For an nargs>1 option fed by an environment variable with a custom type split, the items are whatever the type's split gives; not tested beyond the default whitespace split for multiple=True.",
+  "requirements": [
+   5
+  ]
+ }
+]

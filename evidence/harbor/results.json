@@ -1,0 +1,227 @@
+{
+ "run": "12061812",
+ "harbor": "0.25.0",
+ "tasks": [
+  {
+   "task": "assert-prompt-displayed-in-clirunner",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 140,
+    "new_tests": "0/15",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 137,
+    "new_tests": "15/15",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "click-echo-table-prints-rows-as",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 132,
+    "new_tests": "0/52",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 113,
+    "new_tests": "52/52",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "click-path-within-rejects-paths-that",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 107,
+    "new_tests": "0/54",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 112,
+    "new_tests": "54/54",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "descriptions-for-choice-values-in-help",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 97,
+    "new_tests": "0/59",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 90,
+    "new_tests": "59/59",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "ip-address-parameter-type",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 100,
+    "new_tests": "0/30",
+    "old_tests": "2435/2435"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 96,
+    "new_tests": "30/30",
+    "old_tests": "2435/2435"
+   },
+   "passed": true
+  },
+  {
+   "task": "option-requires-options-that-must-be",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 84,
+    "new_tests": "0/82",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 101,
+    "new_tests": "82/82",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "record-prompts-and-answers-on-the",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 102,
+    "new_tests": "0/65",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 97,
+    "new_tests": "65/65",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "report-all-parameter-errors-at-once",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 77,
+    "new_tests": "0/62",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 82,
+    "new_tests": "62/62",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "secret-options-that-never-leak-their",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 85,
+    "new_tests": "0/38",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 76,
+    "new_tests": "38/38",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "selection-menu-for-terminal",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 73,
+    "new_tests": "0/34",
+    "old_tests": "2435/2435"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 81,
+    "new_tests": "34/34",
+    "old_tests": "2435/2435"
+   },
+   "passed": true
+  },
+  {
+   "task": "spinner-indeterminate-progress-indicator",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 80,
+    "new_tests": "0/34",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 75,
+    "new_tests": "34/34",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "structured-help-output-for-groups",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 74,
+    "new_tests": "0/22",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 81,
+    "new_tests": "22/22",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  },
+  {
+   "task": "true-color-detection-utility",
+   "lint_clean": true,
+   "nop": {
+    "reward": 0.0,
+    "seconds": 91,
+    "new_tests": "0/11",
+    "old_tests": "2434/2434"
+   },
+   "oracle": {
+    "reward": 1.0,
+    "seconds": 78,
+    "new_tests": "11/11",
+    "old_tests": "2434/2434"
+   },
+   "passed": true
+  }
+ ]
+}

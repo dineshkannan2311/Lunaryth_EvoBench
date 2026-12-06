@@ -1,0 +1,113 @@
+{
+ "idea_id": "architect-3",
+ "idea": {
+  "title": "Secret options that never leak their value",
+  "problem": "A token or key given as an option can end up in help output as a default or envvar value. It can also appear in usage error messages and in to_info_dict. hide_input only covers prompts.",
+  "behaviour": "Add a `secret=False` parameter to `click.Option`. When it is True, help never shows the option's default value or the value of its environment variable, even with `show_default=True` or `show_envvar=True`. A BadParameter raised while converting or validating that option's value replaces the offending value in the message with `****`. `Option.to_info_dict()` reports `default` as None and adds `secret: True`. Option behaviour is otherwise unchanged and the function still receives the real value. Combining `secret=True` with an option that has no value source is allowed.",
+  "kind": "security",
+  "area": "commands",
+  "modules": [
+   "click.core",
+   "click.exceptions"
+  ],
+  "new_names": [
+   "click.Option.secret"
+  ],
+  "gap": ""
+ },
+ "score": {
+  "id": "architect-3",
+  "persona": "architect",
+  "idea": {
+   "title": "Secret options that never leak their value",
+   "problem": "A token or key given as an option can end up in help output as a default or envvar value. It can also appear in usage error messages and in to_info_dict. hide_input only covers prompts.",
+   "behaviour": "Add a `secret=False` parameter to `click.Option`. When it is True, help never shows the option's default value or the value of its environment variable, even with `show_default=True` or `show_envvar=True`. A BadParameter raised while converting or validating that option's value replaces the offending value in the message with `****`. `Option.to_info_dict()` reports `default` as None and adds `secret: True`. Option behaviour is otherwise unchanged and the function still receives the real value. Combining `secret=True` with an option that has no value source is allowed.",
+   "kind": "security",
+   "area": "commands",
+   "modules": [
+    "click.core",
+    "click.exceptions"
+   ],
+   "new_names": [
+    "click.Option.secret"
+   ],
+   "gap": ""
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0241",
+   "REQ-0242",
+   "REQ-0421"
+  ],
+  "competitor": "",
+  "closest_features": [
+   "REQ-0261 (shared words): prompt(hide_input=True) prints a newline on ^C and does not show the value in validation error messages. -> src/click/termui.py:243",
+   "REQ-0242 (shared words): With hide_input, error messages from value conversion mask the entered value, including when err=True, while a confirmation_prompt mismatch keeps its own message. -> src/click/termui.py:61",
+   "REQ-0241 (shared words): When prompt with hide_input fails validation, the type's custom error message is shown, with built-in messages masking the input. -> src/click/termui.py:274"
+  ],
+  "tests_guarding": 442,
+  "lines_touched": 4203,
+  "difficulty": "medium",
+  "gap_backed": false,
+  "score": 2.0,
+  "reasons": [
+   "+1 medium",
+   "+1 security feature"
+  ]
+ },
+ "slug": "secret-options-that-never-leak-their",
+ "spec": {
+  "title": "Secret options that never leak their value",
+  "summary": "`click.Option` gets a `secret` flag for tokens, keys and passwords. A secret option never shows its default value in help, and it hides the offending value in conversion and validation errors. It also reports no default in `to_info_dict()`. This keeps credentials out of help pages, error output and generated documentation, while the command function still receives the real value.",
+  "new_names": [
+   "click.Option.secret"
+  ],
+  "requirements": [
+   "`click.Option` accepts a new keyword parameter `secret`, default `False`. The value is stored on the option as the attribute `secret`.",
+   "When `secret=True`, the help output never contains a default-value annotation (`[default: ...]`) for that option. This holds even with `show_default=True`, with a string `show_default`, or with `Context.show_default=True`.",
+   "When `secret=True` and `show_envvar=True`, help still shows the environment variable name in `[env var: NAME]`. It never shows the variable's value or the option's default.",
+   "When `secret=True`, a `click.BadParameter` raised for that option has the offending raw value replaced by `****` in its message. This covers a raise from the option's type conversion and a raise from the option's callback. The value may come from the command line, an environment variable, `default_map` or the default.",
+   "Replacement is textual: every occurrence of the raw value string in the message becomes `****`. For `multiple=True` or `nargs>1` options, each individual raw item string is replaced that way. If a raw value is the empty string, the message is left unchanged.",
+   "The `param_hint` shown in the error (for example `'--port'`) is not changed. Only the value text in the message is.",
+   "`click.MissingParameter` and other error types are unchanged. Errors for options with `secret=False` are unchanged.",
+   "`Option.to_info_dict()` on a secret option returns `None` for the key `default` and adds the key `secret` with value `True`. For a non-secret option the dict is exactly as before: no `secret` key and the same `default`.",
+   "The function behind the command still receives the real, converted value. That value is also what `Context.params` holds. Parsing, prompting, environment lookup and `default_map` lookup work as before.",
+   "`secret=True` may be combined with any option, including one with no default, no `envvar` and no prompt. No error or warning is raised for that, and help for such an option looks the same as a non-secret one."
+  ],
+  "examples": [
+   {
+    "description": "The default of a secret option is hidden in help even with show_default=True.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--token', default='abc123', show_default=True, secret=True, help='API token.')\ndef cli(token):\n    pass\n\nprint(CliRunner().invoke(cli, ['--help']).output)",
+    "expected": "Usage: cli [OPTIONS]\n\nOptions:\n  --token TEXT  API token.\n  --help        Show this message and exit.\n"
+   },
+   {
+    "description": "A conversion error does not echo the secret value.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--port', type=int, secret=True)\ndef cli(port):\n    pass\n\nr = CliRunner().invoke(cli, ['--port', 'abc'])\nprint(r.exit_code)\nprint(r.output)",
+    "expected": "2\nUsage: cli [OPTIONS]\nTry 'cli --help' for help.\n\nError: Invalid value for '--port': '****' is not a valid integer.\n"
+   },
+   {
+    "description": "The info dict hides the default and marks the option secret.",
+    "code": "import click\n\nopt = click.Option(['--token'], default='x', secret=True)\nd = opt.to_info_dict()\nprint(d['default'], d['secret'])",
+    "expected": "None True"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 11706,
+    "output_tokens": 2690,
+    "reused": false
+   }
+  ]
+ }
+}

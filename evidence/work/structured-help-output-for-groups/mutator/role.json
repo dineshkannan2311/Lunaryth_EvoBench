@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "structured-help-output-for-groups",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "549afde7fed4e4509284ed8e15fda727caae1a3b1a83850cf802c691cff2c1ba",
+  "instruction.md": "b1d7863d69cad2646b0a1f35736b3f0244952630407b7f6922f771ba6c0225a2",
+  "answer key": "5063d5cd2b53bf8aba0ab50e96029d489f5968422e61956a6d4f8d39c733622f"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

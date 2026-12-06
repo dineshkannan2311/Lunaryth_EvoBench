@@ -1,0 +1,285 @@
+{
+ "mode": "workspace",
+ "test_file": "import sys\n\nimport pytest\n\nimport click\nfrom click.testing import CliRunner\nfrom click.testing import Result\n\n\n# ---------------------------------------------------------------- examples\n\n\ndef test_example_prompts_recorded_in_order():\n    \"\"\"R1, R2, R6: example 1, prompts and answers recorded in order, nothing left.\"\"\"\n\n    @click.command()\n    def cli():\n        name = click.prompt(\"Name\", default=\"bob\")\n        if click.confirm(\"Continue?\"):\n            click.echo(f\"Hi {name}\")\n\n    result = CliRunner().invoke(cli, input=\"alice\\ny\\n\")\n    assert result.prompts == [(\"Name [bob]: \", \"alice\"), (\"Continue? [y/N]: \", \"y\")]\n    assert result.unread_input == \"\"\n    assert result.exit_code == 0\n\n\ndef test_example_hidden_password_with_confirmation():\n    \"\"\"R4, R5: example 2, hidden answers masked, including the confirmation read.\"\"\"\n\n    @click.command()\n    @click.option(\"--password\", prompt=True, hide_input=True, confirmation_prompt=True)\n    def cli(password):\n        click.echo(len(password))\n\n    result = CliRunner().invoke(cli, input=\"s3cret\\ns3cret\\n\")\n    assert result.prompts == [(\"Password: \", \"***\"), (\"Repeat for confirmation: \", \"***\")]\n    assert result.output.splitlines()[-1] == \"6\"\n    assert \"s3cret\" not in repr(result.prompts)\n\n\ndef test_example_leftover_and_strict():\n    \"\"\"R6, R9, R10, R11: example 3, leftover reported, strict_input turns it into an error.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, input=\"a\\nb\\nc\\n\")\n    assert result.exit_code == 0\n    assert result.unread_input == \"b\\nc\\n\"\n\n    result = runner.invoke(cli, input=\"a\\nb\\nc\\n\", strict_input=True)\n    assert result.exit_code == 1\n    assert type(result.exception).__name__ == \"UnreadInputError\"\n    assert isinstance(result.exception, UnreadInputError)\n    assert str(result.exception) == \"Input not consumed: 2 line(s) left.\"\n\n    with pytest.raises(UnreadInputError) as excinfo:\n        runner.invoke(cli, input=\"a\\nb\\nc\\n\", strict_input=True, catch_exceptions=False)\n    assert str(excinfo.value) == \"Input not consumed: 2 line(s) left.\"\n\n\n# ---------------------------------------------------------------- R1\n\n\ndef test_prompts_is_list_of_str_tuples():\n    \"\"\"R1: prompts is a list of 2-tuples of str.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Age\", type=int)\n\n    result = CliRunner().invoke(cli, input=\"42\\n\")\n    assert type(result.prompts) is list\n    assert result.prompts == [(\"Age: \", \"42\")]\n    for item in result.prompts:\n        assert type(item) is tuple\n        assert len(item) == 2\n        assert all(type(x) is str for x in item)\n\n\ndef test_prompts_empty_when_no_prompt():\n    \"\"\"R1, R6: empty list when no prompt read a line.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(\"hello\")\n\n    result = CliRunner().invoke(cli)\n    assert result.prompts == []\n    assert type(result.prompts) is list\n    assert result.unread_input == \"\"\n\n\ndef test_option_prompts_recorded():\n    \"\"\"R1, R2: prompts of options declared with prompt=... are recorded.\"\"\"\n\n    @click.command()\n    @click.option(\"--name\", prompt=True)\n    @click.option(\"--count\", prompt=True, default=3, type=int)\n    def cli(name, count):\n        click.echo(f\"{name}:{count}\")\n\n    result = CliRunner().invoke(cli, input=\"joe\\n\\n\")\n    assert result.prompts == [(\"Name: \", \"joe\"), (\"Count [3]: \", \"\")]\n    assert result.output.splitlines()[-1] == \"joe:3\"\n\n\ndef test_each_invocation_gets_new_list():\n    \"\"\"R1: each invocation gets a new list.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Q\")\n\n    runner = CliRunner()\n    first = runner.invoke(cli, input=\"one\\n\")\n    second = runner.invoke(cli, input=\"two\\n\")\n    assert first.prompts == [(\"Q: \", \"one\")]\n    assert second.prompts == [(\"Q: \", \"two\")]\n    assert first.prompts is not second.prompts\n\n\ndef test_prompts_from_group_subcommand():\n    \"\"\"R1: prompts in a subcommand of a group are recorded in read order.\"\"\"\n\n    @click.group()\n    def grp():\n        pass\n\n    @grp.command()\n    def sub():\n        click.prompt(\"First\")\n        click.prompt(\"Second\")\n\n    result = CliRunner().invoke(grp, [\"sub\"], input=\"1\\n2\\n\")\n    assert result.prompts == [(\"First: \", \"1\"), (\"Second: \", \"2\")]\n\n\n# ---------------------------------------------------------------- R2\n\n\ndef test_prompt_text_with_choices_and_suffix():\n    \"\"\"R2: prompt text includes choices, default and suffix.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Pick\", type=click.Choice([\"a\", \"b\"]), default=\"a\")\n        click.prompt(\"Path\", prompt_suffix=\"> \")\n        click.prompt(\"Quiet\", default=\"x\", show_default=False)\n\n    result = CliRunner().invoke(cli, input=\"b\\n/tmp\\n\\n\")\n    assert result.prompts == [\n        (\"Pick (a, b) [a]: \", \"b\"),\n        (\"Path> \", \"/tmp\"),\n        (\"Quiet: \", \"\"),\n    ]\n\n\ndef test_confirm_prompt_text_variants():\n    \"\"\"R2: confirm prompt text shows the default marker.\"\"\"\n\n    @click.command()\n    def cli():\n        click.confirm(\"One?\", default=True)\n        click.confirm(\"Two?\", default=None)\n        click.confirm(\"Three?\")\n\n    result = CliRunner().invoke(cli, input=\"y\\nn\\n\\n\")\n    assert result.prompts == [\n        (\"One? [Y/n]: \", \"y\"),\n        (\"Two? [y/n]: \", \"n\"),\n        (\"Three? [y/N]: \", \"\"),\n    ]\n\n\ndef test_prompt_text_matches_output():\n    \"\"\"R2: prompt text is exactly what was written to the output.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Name\", default=\"bob\")\n\n    result = CliRunner().invoke(cli, input=\"alice\\n\")\n    assert result.prompts[0][0] == \"Name [bob]: \"\n    assert result.output.startswith(result.prompts[0][0])\n\n\ndef test_prompt_text_ansi_only_with_color():\n    \"\"\"R2: ANSI codes in the prompt text only when the output has them.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(click.style(\"Name\", fg=\"red\"))\n\n    plain = CliRunner().invoke(cli, input=\"x\\n\")\n    assert plain.prompts == [(\"Name: \", \"x\")]\n\n    colored = CliRunner().invoke(cli, input=\"x\\n\", color=True)\n    styled = click.style(\"Name\", fg=\"red\") + \": \"\n    assert colored.prompts == [(styled, \"x\")]\n    assert styled in colored.output\n\n\ndef test_err_prompts_recorded():\n    \"\"\"R2: prompts with err=True are recorded the same way.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Token\", err=True)\n        click.confirm(\"Sure?\", err=True)\n\n    result = CliRunner().invoke(cli, input=\"abc\\nyes\\n\")\n    assert result.prompts == [(\"Token: \", \"abc\"), (\"Sure? [y/N]: \", \"yes\")]\n    assert \"Token: \" in result.stderr\n\n\n@pytest.mark.parametrize(\"err\", [False, True])\ndef test_hidden_prompt_text_has_no_runner_line_break(err):\n    \"\"\"R2, R5: a hidden prompt is recorded without the runner's line break.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Password\", hide_input=True, err=err)\n\n    result = CliRunner().invoke(cli, input=\"pw\\n\")\n    assert result.prompts == [(\"Password: \", \"***\")]\n    assert not result.prompts[0][0].endswith(\"\\n\")\n\n\ndef test_hidden_option_prompt_with_err_confirmation():\n    \"\"\"R2, R4, R5: hidden confirmation reads with err=True have no trailing line break.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Password\", hide_input=True, confirmation_prompt=True, err=True)\n\n    result = CliRunner().invoke(cli, input=\"a\\na\\n\")\n    assert result.prompts == [(\"Password: \", \"***\"), (\"Repeat for confirmation: \", \"***\")]\n    assert all(not text.endswith(\"\\n\") for text, _ in result.prompts)\n\n\n# ---------------------------------------------------------------- R3\n\n\ndef test_answer_not_stripped_or_lowercased():\n    \"\"\"R3: answers are recorded unchanged apart from the line ending.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Name\")\n        click.confirm(\"Go?\")\n\n    result = CliRunner().invoke(cli, input=\"  Bob  \\n Y \\n\")\n    assert result.prompts == [(\"Name: \", \"  Bob  \"), (\"Go? [y/N]: \", \" Y \")]\n    assert result.exit_code == 0\n\n\ndef test_answer_no_type_conversion():\n    \"\"\"R3: no type conversion of the recorded answer.\"\"\"\n\n    @click.command()\n    def cli():\n        n = click.prompt(\"N\", type=int)\n        click.echo(n + 1)\n\n    result = CliRunner().invoke(cli, input=\"007\\n\")\n    assert result.prompts == [(\"N: \", \"007\")]\n    assert result.output.splitlines()[-1] == \"8\"\n\n\ndef test_answer_crlf_removed():\n    \"\"\"R3: a trailing CRLF line ending is removed.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.prompt(\"B\")\n\n    result = CliRunner().invoke(cli, input=\"x\\r\\ny\\r\\n\")\n    assert result.prompts == [(\"A: \", \"x\"), (\"B: \", \"y\")]\n\n\ndef test_empty_line_default_recorded_as_empty():\n    \"\"\"R3: an empty line that makes the default apply is recorded as ''.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(click.prompt(\"Name\", default=\"bob\"))\n\n    result = CliRunner().invoke(cli, input=\"\\n\")\n    assert result.prompts == [(\"Name [bob]: \", \"\")]\n    assert result.output.splitlines()[-1] == \"bob\"\n\n\ndef test_last_line_without_newline():\n    \"\"\"R3, R6: a last line without a newline is recorded as is.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    result = CliRunner().invoke(cli, input=\"end\")\n    assert result.prompts == [(\"A: \", \"end\")]\n    assert result.unread_input == \"\"\n\n\n# ---------------------------------------------------------------- R4\n\n\ndef test_rejected_value_recorded_per_read():\n    \"\"\"R4: a rejected value and the re-prompt are recorded separately.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"N\", type=int)\n\n    result = CliRunner().invoke(cli, input=\"x\\n5\\n\")\n    assert result.prompts == [(\"N: \", \"x\"), (\"N: \", \"5\")]\n    assert result.exit_code == 0\n\n\ndef test_confirm_invalid_then_valid():\n    \"\"\"R4: confirm re-asked after invalid input, each read recorded.\"\"\"\n\n    @click.command()\n    def cli():\n        click.confirm(\"Go?\")\n\n    result = CliRunner().invoke(cli, input=\"maybe\\nn\\n\")\n    assert result.prompts == [(\"Go? [y/N]: \", \"maybe\"), (\"Go? [y/N]: \", \"n\")]\n\n\ndef test_empty_line_without_default_reprompts():\n    \"\"\"R1, R4: an empty line with no default is a read and is recorded.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Name\")\n\n    result = CliRunner().invoke(cli, input=\"\\nfoo\\n\")\n    assert result.prompts == [(\"Name: \", \"\"), (\"Name: \", \"foo\")]\n\n\ndef test_confirmation_prompt_mismatch_records_all_reads():\n    \"\"\"R4: confirmation reads are recorded with the confirmation text.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"P\", confirmation_prompt=True)\n\n    result = CliRunner().invoke(cli, input=\"a\\nb\\na\\na\\n\")\n    assert result.prompts == [\n        (\"P: \", \"a\"),\n        (\"Repeat for confirmation: \", \"b\"),\n        (\"P: \", \"a\"),\n        (\"Repeat for confirmation: \", \"a\"),\n    ]\n    assert result.exit_code == 0\n\n\ndef test_custom_confirmation_text():\n    \"\"\"R4: a custom confirmation string is recorded as its prompt text.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"P\", confirmation_prompt=\"Again\")\n\n    result = CliRunner().invoke(cli, input=\"z\\nz\\n\")\n    assert result.prompts == [(\"P: \", \"z\"), (\"Again: \", \"z\")]\n\n\ndef test_exhausted_input_adds_no_tuple():\n    \"\"\"R4, R6: a prompt that gets no line adds no tuple.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.prompt(\"B\")\n\n    result = CliRunner().invoke(cli, input=\"x\\n\")\n    assert result.exit_code == 1\n    assert result.prompts == [(\"A: \", \"x\")]\n    assert result.unread_input == \"\"\n\n\ndef test_exhausted_input_no_reads_at_all():\n    \"\"\"R1, R4: aborted prompt with no input gives an empty list.\"\"\"\n\n    @click.command()\n    def cli():\n        click.confirm(\"Go?\")\n\n    result = CliRunner().invoke(cli, input=\"\")\n    assert result.exit_code == 1\n    assert result.prompts == []\n\n\ndef test_getchar_adds_no_tuple():\n    \"\"\"R4, R6: input read by click.getchar adds no tuple.\"\"\"\n\n    @click.command()\n    def cli():\n        click.getchar()\n\n    result = CliRunner().invoke(cli, input=\"ab\\n\")\n    assert result.prompts == []\n    assert result.unread_input == \"b\\n\"\n\n\ndef test_direct_stdin_read_adds_no_tuple():\n    \"\"\"R4, R6: reading sys.stdin directly adds no tuple.\"\"\"\n\n    @click.command()\n    def cli():\n        sys.stdin.readline()\n        click.prompt(\"Q\")\n\n    result = CliRunner().invoke(cli, input=\"raw\\nans\\nrest\\n\")\n    assert result.prompts == [(\"Q: \", \"ans\")]\n    assert result.unread_input == \"rest\\n\"\n\n\n# ---------------------------------------------------------------- R5\n\n\ndef test_hidden_prompt_masks_empty_line():\n    \"\"\"R5: hidden answers are '***' even for an empty line.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(click.prompt(\"Secret\", hide_input=True, default=\"dflt\"))\n\n    result = CliRunner().invoke(cli, input=\"\\n\")\n    assert result.prompts == [(\"Secret [dflt]: \", \"***\")]\n    assert result.output.splitlines()[-1] == \"dflt\"\n\n\ndef test_hidden_prompt_value_unchanged_and_not_recorded():\n    \"\"\"R5: the real hidden value reaches the command but never prompts.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(\"got=\" + click.prompt(\"Pin\", hide_input=True))\n\n    result = CliRunner().invoke(cli, input=\"9876\\n\")\n    assert result.prompts == [(\"Pin: \", \"***\")]\n    assert \"got=9876\" in result.output\n    assert all(\"9876\" not in a for _, a in result.prompts)\n\n\ndef test_hidden_rejected_values_masked():\n    \"\"\"R4, R5: each hidden read, also rejected ones, is masked.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Pin\", hide_input=True, type=int)\n\n    result = CliRunner().invoke(cli, input=\"abc\\n12\\n\")\n    assert result.prompts == [(\"Pin: \", \"***\"), (\"Pin: \", \"***\")]\n\n\ndef test_hidden_and_visible_mixed():\n    \"\"\"R5: only hidden reads are masked.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"User\")\n        click.prompt(\"Pass\", hide_input=True)\n\n    result = CliRunner().invoke(cli, input=\"ann\\npw\\n\")\n    assert result.prompts == [(\"User: \", \"ann\"), (\"Pass: \", \"***\")]\n\n\n# ---------------------------------------------------------------- R6\n\n\ndef test_unread_input_none_input():\n    \"\"\"R6: unread_input is '' with input=None.\"\"\"\n\n    @click.command()\n    def cli():\n        pass\n\n    result = CliRunner().invoke(cli, input=None)\n    assert result.unread_input == \"\"\n    assert type(result.unread_input) is str\n\n\ndef test_unread_input_no_reads():\n    \"\"\"R6: untouched input is reported in full.\"\"\"\n\n    @click.command()\n    def cli():\n        pass\n\n    result = CliRunner().invoke(cli, input=\"x\\ny\")\n    assert result.unread_input == \"x\\ny\"\n\n\ndef test_unread_input_bytes_decoded_with_charset():\n    \"\"\"R6: bytes input decoded with the runner's charset.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    result = CliRunner(charset=\"latin-1\").invoke(cli, input=b\"a\\n\\xe9t\\xe9\\n\")\n    assert result.unread_input == \"été\\n\"\n    assert type(result.unread_input) is str\n\n\ndef test_unread_input_utf8_text():\n    \"\"\"R6: non-ASCII leftover is returned as text.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    result = CliRunner().invoke(cli, input=\"ü\\néè\\n\")\n    assert result.prompts == [(\"A: \", \"ü\")]\n    assert result.unread_input == \"éè\\n\"\n\n\ndef test_unread_input_echo_stdin_writes_nothing():\n    \"\"\"R6: computing unread_input writes nothing to the output with echo_stdin.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    runner = CliRunner(echo_stdin=True)\n    result = runner.invoke(cli, input=\"a\\nleft over\\n\")\n    assert result.unread_input == \"left over\\n\"\n    assert \"left over\" not in result.output\n    assert result.output == \"A: a\\n\"\n\n\n# ---------------------------------------------------------------- R7\n\n\ndef test_result_constructor_defaults():\n    \"\"\"R7: Result built without the new arguments has [] and ''.\"\"\"\n    runner = CliRunner()\n    r1 = Result(runner, b\"\", b\"\", b\"\", None, 0, None)\n    r2 = Result(runner, b\"\", b\"\", b\"\", None, 0, None)\n    assert r1.prompts == []\n    assert type(r1.prompts) is list\n    assert r1.unread_input == \"\"\n    assert r1.prompts is not r2.prompts\n\n\ndef test_result_constructor_explicit_none():\n    \"\"\"R7: prompts=None is stored as a new empty list.\"\"\"\n    result = Result(\n        CliRunner(), b\"\", b\"\", b\"\", None, 0, None, prompts=None, unread_input=\"\"\n    )\n    assert result.prompts == []\n    assert result.unread_input == \"\"\n\n\ndef test_result_constructor_new_keywords():\n    \"\"\"R7: the new keyword arguments are accepted and stored.\"\"\"\n    result = Result(\n        runner=CliRunner(),\n        stdout_bytes=b\"\",\n        stderr_bytes=b\"\",\n        output_bytes=b\"\",\n        return_value=None,\n        exit_code=0,\n        exception=None,\n        exc_info=None,\n        prompts=[(\"Q: \", \"a\")],\n        unread_input=\"z\\n\",\n    )\n    assert result.prompts == [(\"Q: \", \"a\")]\n    assert result.unread_input == \"z\\n\"\n\n\n# ---------------------------------------------------------------- R8\n\n\ndef test_strict_false_leftover_does_not_change_outcome():\n    \"\"\"R8: with strict_input=False leftover input changes nothing.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.echo(\"done\")\n\n    result = CliRunner().invoke(cli, input=\"a\\nb\\n\", strict_input=False)\n    assert result.exit_code == 0\n    assert result.exception is None\n    assert result.output == \"A: a\\ndone\\n\"\n    assert result.unread_input == \"b\\n\"\n    assert result.prompts == [(\"A: \", \"a\")]\n\n\ndef test_strict_input_not_forwarded_to_main():\n    \"\"\"R8: strict_input is not forwarded to main; other extras still are.\"\"\"\n\n    @click.command()\n    def cli():\n        return 5\n\n    result = CliRunner().invoke(cli, strict_input=False, standalone_mode=False)\n    assert result.exception is None\n    assert result.exit_code == 0\n    assert result.return_value == 5\n\n\ndef test_strict_false_with_catch_exceptions_false():\n    \"\"\"R8: no error is raised for leftover input with strict_input=False.\"\"\"\n\n    @click.command()\n    def cli():\n        pass\n\n    result = CliRunner().invoke(\n        cli, input=\"unused\\n\", strict_input=False, catch_exceptions=False\n    )\n    assert result.exit_code == 0\n    assert result.unread_input == \"unused\\n\"\n\n\n# ---------------------------------------------------------------- R9\n\n\ndef test_unread_input_error_class():\n    \"\"\"R9: UnreadInputError subclasses Exception, not ClickException.\"\"\"\n    from click.testing import UnreadInputError\n\n    assert isinstance(UnreadInputError, type)\n    assert issubclass(UnreadInputError, Exception)\n    assert not issubclass(UnreadInputError, click.ClickException)\n\n\n@pytest.mark.parametrize(\n    (\"data\", \"lines\"),\n    [\n        (\"c\\nd\\n\", 2),\n        (\"c\\nd\", 2),\n        (\"\\n\", 1),\n        (\"c\", 1),\n        (\"a\\n\\n\\nb\", 4),\n    ],\n)\ndef test_unread_input_error_message_line_count(data, lines):\n    \"\"\"R9, R10: str() counts newline-terminated lines plus trailing text.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        pass\n\n    result = CliRunner().invoke(cli, input=data, strict_input=True)\n    assert result.unread_input == data\n    assert isinstance(result.exception, UnreadInputError)\n    assert str(result.exception) == f\"Input not consumed: {lines} line(s) left.\"\n\n\n# ---------------------------------------------------------------- R10\n\n\ndef test_strict_error_result_fields():\n    \"\"\"R10: exception, exit_code 1 and exc_info set; captured values kept.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.echo(\"out\")\n        click.echo(\"err\", err=True)\n\n    runner = CliRunner()\n    plain = runner.invoke(cli, input=\"a\\nb\\n\")\n    result = runner.invoke(cli, input=\"a\\nb\\n\", strict_input=True)\n    assert result.exit_code == 1\n    assert isinstance(result.exception, UnreadInputError)\n    assert result.exc_info[0] is UnreadInputError\n    assert result.exc_info[1] is result.exception\n    assert result.output == plain.output\n    assert result.stdout == plain.stdout\n    assert result.stderr == plain.stderr\n    assert result.prompts == [(\"A: \", \"a\")]\n    assert result.unread_input == \"b\\n\"\n\n\ndef test_strict_error_keeps_return_value():\n    \"\"\"R10: return_value is kept when the error is set.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        return 42\n\n    result = CliRunner().invoke(\n        cli, input=\"x\\n\", strict_input=True, standalone_mode=False\n    )\n    assert result.return_value == 42\n    assert result.exit_code == 1\n    assert isinstance(result.exception, UnreadInputError)\n    assert str(result.exception) == \"Input not consumed: 1 line(s) left.\"\n\n\ndef test_strict_effective_catch_exceptions_from_invoke():\n    \"\"\"R10: invoke(catch_exceptions=True) overrides a runner set to False.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        pass\n\n    runner = CliRunner(catch_exceptions=False)\n    result = runner.invoke(cli, input=\"x\\n\", strict_input=True, catch_exceptions=True)\n    assert result.exit_code == 1\n    assert isinstance(result.exception, UnreadInputError)\n\n\ndef test_strict_explicit_exit_zero_counts_as_success():\n    \"\"\"R10: a command that exits with code 0 and leaves input gets the error.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.exit(0)\n\n    result = CliRunner().invoke(cli, input=\"x\\n\", strict_input=True)\n    assert result.exit_code == 1\n    assert isinstance(result.exception, UnreadInputError)\n\n\n# ---------------------------------------------------------------- R11\n\n\ndef test_strict_raises_with_catch_exceptions_false_and_restores_streams():\n    \"\"\"R11: the error is raised after isolation is fully restored.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    old = (sys.stdin, sys.stdout, sys.stderr)\n    with pytest.raises(UnreadInputError) as excinfo:\n        CliRunner().invoke(cli, input=\"a\\nb\\n\", strict_input=True, catch_exceptions=False)\n    assert (sys.stdin, sys.stdout, sys.stderr) == old\n    assert sys.stdin is old[0]\n    assert sys.stdout is old[1]\n    assert sys.stderr is old[2]\n    assert str(excinfo.value) == \"Input not consumed: 1 line(s) left.\"\n\n\ndef test_strict_raises_when_runner_catch_exceptions_false():\n    \"\"\"R11: the runner's catch_exceptions=False is the effective value.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        pass\n\n    runner = CliRunner(catch_exceptions=False)\n    with pytest.raises(UnreadInputError):\n        runner.invoke(cli, input=\"x\\ny\\n\", strict_input=True)\n\n\n# ---------------------------------------------------------------- R12\n\n\ndef test_strict_command_exception_wins():\n    \"\"\"R12: a command exception is kept, no UnreadInputError.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        raise ValueError(\"boom\")\n\n    result = CliRunner().invoke(cli, input=\"a\\nb\\n\", strict_input=True)\n    assert isinstance(result.exception, ValueError)\n    assert str(result.exception) == \"boom\"\n    assert result.exit_code == 1\n    assert result.unread_input == \"b\\n\"\n\n\ndef test_strict_command_exception_wins_not_caught():\n    \"\"\"R12: with catch_exceptions=False the command's own exception propagates.\"\"\"\n\n    @click.command()\n    def cli():\n        raise KeyError(\"k\")\n\n    with pytest.raises(KeyError):\n        CliRunner().invoke(cli, input=\"a\\n\", strict_input=True, catch_exceptions=False)\n\n\ndef test_strict_nonzero_exit_wins():\n    \"\"\"R12: a non-zero exit code is kept, no UnreadInputError.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.exit(3)\n\n    result = CliRunner().invoke(cli, input=\"x\\n\", strict_input=True)\n    assert result.exit_code == 3\n    assert isinstance(result.exception, SystemExit)\n    assert not isinstance(result.exception, UnreadInputError)\n    assert result.unread_input == \"x\\n\"\n\n\ndef test_strict_nonzero_exit_wins_not_caught():\n    \"\"\"R12: non-zero exit with catch_exceptions=False returns normally.\"\"\"\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.exit(2)\n\n    result = CliRunner().invoke(\n        cli, input=\"x\\n\", strict_input=True, catch_exceptions=False\n    )\n    assert result.exit_code == 2\n    assert result.unread_input == \"x\\n\"\n\n\ndef test_strict_usage_error_wins():\n    \"\"\"R12: a usage error (exit code 2) is kept.\"\"\"\n\n    @click.command()\n    @click.option(\"--n\", type=int)\n    def cli(n):\n        pass\n\n    result = CliRunner().invoke(cli, [\"--n\", \"x\"], input=\"left\\n\", strict_input=True)\n    assert result.exit_code == 2\n    assert isinstance(result.exception, SystemExit)\n\n\ndef test_strict_abort_wins():\n    \"\"\"R12: an abort from confirm(abort=True) keeps its outcome.\"\"\"\n\n    @click.command()\n    def cli():\n        click.confirm(\"Go?\", abort=True)\n\n    result = CliRunner().invoke(cli, input=\"n\\nmore\\n\", strict_input=True)\n    assert result.exit_code == 1\n    assert isinstance(result.exception, SystemExit)\n    assert \"Aborted!\" in result.output\n    assert result.prompts == [(\"Go? [y/N]: \", \"n\")]\n\n\ndef test_strict_all_consumed_same_as_not_strict():\n    \"\"\"R12: with nothing left over, strict_input=True changes nothing.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(click.prompt(\"A\"))\n\n    runner = CliRunner()\n    plain = runner.invoke(cli, input=\"a\\n\", strict_input=False)\n    strict = runner.invoke(cli, input=\"a\\n\", strict_input=True)\n    assert strict.exit_code == plain.exit_code == 0\n    assert strict.exception is None\n    assert strict.output == plain.output\n    assert strict.prompts == plain.prompts == [(\"A: \", \"a\")]\n    assert strict.unread_input == \"\"\n\n\ndef test_strict_all_consumed_not_caught_returns():\n    \"\"\"R12: no leftover and catch_exceptions=False returns normally.\"\"\"\n\n    @click.command()\n    def cli():\n        pass\n\n    result = CliRunner().invoke(cli, strict_input=True, catch_exceptions=False)\n    assert result.exit_code == 0\n    assert result.exception is None\n    assert result.unread_input == \"\"\n",
+ "probes": "import io\nimport sys\n\nimport click\nfrom click.testing import CliRunner\n\n\ndef _summary(result):\n    exc = result.exception\n    return (\n        result.exit_code,\n        type(exc).__name__ if exc is not None else None,\n        str(exc) if exc is not None else None,\n        result.output,\n        result.prompts,\n        result.unread_input,\n    )\n\n\ndef probe_choice_invalid_then_valid():\n    \"\"\"R2, R4: Choice prompt, invalid value then a valid one.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Mode\", type=click.Choice([\"fast\", \"slow\"]))\n\n    return _summary(CliRunner().invoke(cli, input=\"medium\\nslow\\n\"))\n\n\ndef probe_confirm_no_default_empty_then_yes():\n    \"\"\"R3, R4: confirm(default=None) re-asks after an empty line.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(click.confirm(\"Go?\", default=None))\n\n    return _summary(CliRunner().invoke(cli, input=\"\\n\\nYES\\n\"))\n\n\ndef probe_hidden_empty_with_default_confirmation():\n    \"\"\"R4, R5: hidden prompt with default, empty first and confirmation reads.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(click.prompt(\"Key\", hide_input=True, default=\"d\", confirmation_prompt=True))\n\n    return _summary(CliRunner().invoke(cli, input=\"\\n\\n\"))\n\n\ndef probe_hidden_confirmation_mismatch():\n    \"\"\"R4, R5: hidden confirmation mismatch then match.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Key\", hide_input=True, confirmation_prompt=True)\n\n    return _summary(CliRunner().invoke(cli, input=\"a\\nb\\nc\\nc\\n\"))\n\n\ndef probe_strict_single_newline_left():\n    \"\"\"R9, R10: only an empty line is left over.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    return _summary(CliRunner().invoke(cli, input=\"a\\n\\n\", strict_input=True))\n\n\ndef probe_strict_trailing_text_no_newline():\n    \"\"\"R9, R10: trailing text without newline counts as one line.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    return _summary(CliRunner().invoke(cli, input=\"a\\nb\\nc\", strict_input=True))\n\n\ndef probe_strict_many_blank_lines():\n    \"\"\"R9, R10: several blank lines left over.\"\"\"\n\n    @click.command()\n    def cli():\n        pass\n\n    return _summary(CliRunner().invoke(cli, input=\"\\n\\n\\n\\n\\n\", strict_input=True))\n\n\ndef probe_bytes_latin1_unread():\n    \"\"\"R6: bytes input decoded with a latin-1 runner charset.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    return _summary(CliRunner(charset=\"latin-1\").invoke(cli, input=b\"\\xe9\\n\\xfc\\xe8\\n\"))\n\n\ndef probe_bytesio_input_unread():\n    \"\"\"R6: input given as a binary stream.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    return _summary(CliRunner().invoke(cli, input=io.BytesIO(b\"one\\ntwo\\n\")))\n\n\ndef probe_echo_stdin_strict():\n    \"\"\"R6, R10: echo_stdin runner with leftover and strict_input.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n\n    return _summary(CliRunner(echo_stdin=True).invoke(cli, input=\"a\\nb\\n\", strict_input=True))\n\n\ndef probe_echo_stdin_direct_read():\n    \"\"\"R4, R6: echo_stdin runner, command reads stdin line directly.\"\"\"\n\n    @click.command()\n    def cli():\n        sys.stdin.readline()\n\n    return _summary(CliRunner(echo_stdin=True).invoke(cli, input=\"x\\ny\\n\"))\n\n\ndef probe_getchar_then_prompt():\n    \"\"\"R4, R6: getchar then prompt; only the prompt read is recorded.\"\"\"\n\n    @click.command()\n    def cli():\n        click.getchar()\n        click.prompt(\"Q\")\n\n    return _summary(CliRunner().invoke(cli, input=\"kabc\\nrest\\n\"))\n\n\ndef probe_stdin_read_all():\n    \"\"\"R4, R6: command reads all of stdin directly.\"\"\"\n\n    @click.command()\n    def cli():\n        click.echo(len(sys.stdin.read()))\n\n    return _summary(CliRunner().invoke(cli, input=\"a\\nb\\n\", strict_input=True))\n\n\ndef probe_err_prompt_streams():\n    \"\"\"R2: prompt with err=True, stdout and stderr contents.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Q\", err=True, default=\"d\")\n\n    result = CliRunner().invoke(cli, input=\"v\\n\")\n    return (result.prompts, result.stdout, result.stderr)\n\n\ndef probe_color_styled_default():\n    \"\"\"R2: styled prompt text with a default and color=True.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(click.style(\"Name\", bold=True), default=\"x\")\n\n    return _summary(CliRunner().invoke(cli, input=\"y\\n\", color=True))\n\n\ndef probe_color_styled_without_color():\n    \"\"\"R2: styled confirm text without color.\"\"\"\n\n    @click.command()\n    def cli():\n        click.confirm(click.style(\"Ok?\", fg=\"green\"))\n\n    return _summary(CliRunner().invoke(cli, input=\"y\\n\"))\n\n\ndef probe_option_prompt_int_default():\n    \"\"\"R1, R2, R4: option prompt with int type, invalid then empty line.\"\"\"\n\n    @click.command()\n    @click.option(\"--count\", prompt=\"How many\", type=int, default=2)\n    def cli(count):\n        click.echo(count)\n\n    return _summary(CliRunner().invoke(cli, input=\"many\\n\\n\"))\n\n\ndef probe_bool_flag_option_prompt():\n    \"\"\"R1, R2: a boolean flag option with prompt=True.\"\"\"\n\n    @click.command()\n    @click.option(\"--force/--no-force\", prompt=True)\n    def cli(force):\n        click.echo(force)\n\n    return _summary(CliRunner().invoke(cli, input=\"y\\n\"))\n\n\ndef probe_option_prompt_skipped_when_given():\n    \"\"\"R1, R6: option value given on the command line, no prompt.\"\"\"\n\n    @click.command()\n    @click.option(\"--name\", prompt=True)\n    def cli(name):\n        click.echo(name)\n\n    return _summary(CliRunner().invoke(cli, [\"--name\", \"z\"], input=\"unused\\n\"))\n\n\ndef probe_strict_value_error_with_leftover():\n    \"\"\"R12: command raises ValueError with input left over.\"\"\"\n\n    @click.command()\n    def cli():\n        raise ValueError(\"bad\")\n\n    return _summary(CliRunner().invoke(cli, input=\"x\\n\", strict_input=True))\n\n\ndef probe_strict_exit_zero_with_leftover():\n    \"\"\"R10: command calls sys.exit(0) with input left over.\"\"\"\n\n    @click.command()\n    def cli():\n        sys.exit(0)\n\n    return _summary(CliRunner().invoke(cli, input=\"x\\n\", strict_input=True))\n\n\ndef probe_strict_exit_string_with_leftover():\n    \"\"\"R12: command calls sys.exit('msg') with input left over.\"\"\"\n\n    @click.command()\n    def cli():\n        sys.exit(\"msg\")\n\n    return _summary(CliRunner().invoke(cli, input=\"x\\n\", strict_input=True))\n\n\ndef probe_strict_not_standalone_return():\n    \"\"\"R10: standalone_mode=False return value kept under the strict error.\"\"\"\n\n    @click.command()\n    def cli():\n        return [\"v\"]\n\n    result = CliRunner().invoke(cli, input=\"x\\ny\", strict_input=True, standalone_mode=False)\n    return _summary(result) + (result.return_value,)\n\n\ndef probe_strict_input_exhausted_abort():\n    \"\"\"R4, R12: prompts exhaust the input and abort with strict_input.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.prompt(\"B\")\n\n    return _summary(CliRunner().invoke(cli, input=\"a\\n\", strict_input=True))\n\n\ndef probe_strict_raised_not_caught():\n    \"\"\"R11: raised UnreadInputError and stream restore check.\"\"\"\n    from click.testing import UnreadInputError\n\n    @click.command()\n    def cli():\n        pass\n\n    old = (sys.stdin, sys.stdout, sys.stderr)\n    try:\n        CliRunner().invoke(cli, input=\"p\\nq\\nr\", strict_input=True, catch_exceptions=False)\n    except UnreadInputError as e:\n        restored = (sys.stdin, sys.stdout, sys.stderr) == old\n        return (\"raised\", type(e).__name__, str(e), restored)\n    return (\"returned\",)\n\n\ndef probe_strict_exc_info_types():\n    \"\"\"R10: exc_info first two items under the strict error.\"\"\"\n\n    @click.command()\n    def cli():\n        pass\n\n    result = CliRunner().invoke(cli, input=\"x\\n\", strict_input=True)\n    return (result.exc_info[0].__name__, result.exc_info[1] is result.exception)\n\n\ndef probe_error_class_mro():\n    \"\"\"R9: UnreadInputError class relationships.\"\"\"\n    from click.testing import UnreadInputError\n\n    return (\n        issubclass(UnreadInputError, Exception),\n        issubclass(UnreadInputError, click.ClickException),\n        issubclass(UnreadInputError, click.exceptions.Abort),\n    )\n\n\ndef probe_result_constructor_defaults():\n    \"\"\"R7: Result built without new arguments.\"\"\"\n    from click.testing import Result\n\n    r = Result(CliRunner(), b\"\", b\"\", b\"\", None, 0, None)\n    return (r.prompts, r.unread_input, r.exit_code)\n\n\ndef probe_trailing_spaces_and_tabs():\n    \"\"\"R3: answers keep spaces and tabs.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.prompt(\"B\", default=\"z\")\n\n    return _summary(CliRunner().invoke(cli, input=\"\\t a \\t\\n   \\n\"))\n\n\ndef probe_crlf_answers():\n    \"\"\"R3: CRLF line endings are removed from answers.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"A\")\n        click.confirm(\"B?\")\n\n    result = CliRunner().invoke(cli, input=\"one\\r\\ny\\r\\n\")\n    return (result.exit_code, result.prompts)\n\n\ndef probe_prompt_custom_suffix_hidden_choices():\n    \"\"\"R2: show_choices=False and custom suffix.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Pick\", type=click.Choice([\"a\", \"b\"]), show_choices=False, prompt_suffix=\" > \")\n\n    return _summary(CliRunner().invoke(cli, input=\"a\\n\"))\n\n\ndef probe_show_default_string():\n    \"\"\"R2: show_default given as a string.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Path\", default=\"/x\", show_default=\"home\")\n\n    return _summary(CliRunner().invoke(cli, input=\"\\n\"))\n\n\ndef probe_value_proc_rejects():\n    \"\"\"R4: value_proc raising UsageError re-prompts.\"\"\"\n\n    def proc(v):\n        if v != \"ok\":\n            raise click.UsageError(\"nope\")\n        return v\n\n    @click.command()\n    def cli():\n        click.prompt(\"V\", value_proc=proc)\n\n    return _summary(CliRunner().invoke(cli, input=\"no\\nok\\nextra\\n\"))\n\n\ndef probe_two_invocations_independent():\n    \"\"\"R1, R6: two invocations on one runner keep separate data.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Q\")\n\n    runner = CliRunner()\n    a = runner.invoke(cli, input=\"1\\n2\\n\")\n    b = runner.invoke(cli, input=\"3\\n\")\n    return (a.prompts, a.unread_input, b.prompts, b.unread_input)\n\n\ndef probe_unicode_prompt_and_answer():\n    \"\"\"R2, R3, R6: non-ASCII prompt text, answer and leftover.\"\"\"\n\n    @click.command()\n    def cli():\n        click.prompt(\"Café\", default=\"ü\")\n\n    return _summary(CliRunner().invoke(cli, input=\"ñ\\n☃\\n\"))\n",
+ "ambiguities": [
+  {
+   "requirements": [
+    9
+   ],
+   "question": "The constructor signature of click.testing.UnreadInputError is not given (does it take unread_input, a line count, or a message?), and whether the instance exposes the unread text as an attribute is not said. Tests only create it through CliRunner.invoke."
+  },
+  {
+   "requirements": [
+    3,
+    6
+   ],
+   "question": "For '\\r\\n' (or lone '\\r') line endings in the leftover part, R6 says unread_input is what sys.stdin.read() would return (the text stream uses universal newlines, giving 'b\\n'), but also calls it 'the part of input the command never consumed' (raw 'b\\r\\n'). Untested for unread_input and for the R9 line count."
+  },
+  {
+   "requirements": [
+    10
+   ],
+   "question": "The third item of exc_info (the traceback) for the UnreadInputError is not specified (None or a real traceback). Only the first two items are tested."
+  },
+  {
+   "requirements": [
+    6
+   ],
+   "question": "If the command reads sys.stdin.buffer directly (binary), or replaces or closes sys.stdin, the meaning of 'what a further sys.stdin.read() would have returned' is unclear (text-layer buffering, closed stream). Untested."
+  },
+  {
+   "requirements": [
+    6
+   ],
+   "question": "unread_input when input is a file object that is already partially read, or a text stream: decoding and starting point are not described. Only str, bytes and a fresh BytesIO are probed."
+  }
+ ],
+ "coverage": {
+  "R1": [
+   "test_example_prompts_recorded_in_order",
+   "test_prompts_is_list_of_str_tuples",
+   "test_prompts_empty_when_no_prompt",
+   "test_option_prompts_recorded",
+   "test_each_invocation_gets_new_list",
+   "test_prompts_from_group_subcommand",
+   "test_empty_line_without_default_reprompts",
+   "test_exhausted_input_no_reads_at_all"
+  ],
+  "R2": [
+   "test_example_prompts_recorded_in_order",
+   "test_option_prompts_recorded",
+   "test_prompt_text_with_choices_and_suffix",
+   "test_confirm_prompt_text_variants",
+   "test_prompt_text_matches_output",
+   "test_prompt_text_ansi_only_with_color",
+   "test_err_prompts_recorded",
+   "test_hidden_prompt_text_has_no_runner_line_break",
+   "test_hidden_option_prompt_with_err_confirmation"
+  ],
+  "R3": [
+   "test_answer_not_stripped_or_lowercased",
+   "test_answer_no_type_conversion",
+   "test_answer_crlf_removed",
+   "test_empty_line_default_recorded_as_empty",
+   "test_last_line_without_newline"
+  ],
+  "R4": [
+   "test_example_hidden_password_with_confirmation",
+   "test_hidden_option_prompt_with_err_confirmation",
+   "test_rejected_value_recorded_per_read",
+   "test_confirm_invalid_then_valid",
+   "test_empty_line_without_default_reprompts",
+   "test_confirmation_prompt_mismatch_records_all_reads",
+   "test_custom_confirmation_text",
+   "test_exhausted_input_adds_no_tuple",
+   "test_exhausted_input_no_reads_at_all",
+   "test_getchar_adds_no_tuple",
+   "test_direct_stdin_read_adds_no_tuple",
+   "test_hidden_rejected_values_masked"
+  ],
+  "R5": [
+   "test_example_hidden_password_with_confirmation",
+   "test_hidden_prompt_text_has_no_runner_line_break",
+   "test_hidden_option_prompt_with_err_confirmation",
+   "test_hidden_prompt_masks_empty_line",
+   "test_hidden_prompt_value_unchanged_and_not_recorded",
+   "test_hidden_rejected_values_masked",
+   "test_hidden_and_visible_mixed"
+  ],
+  "R6": [
+   "test_example_prompts_recorded_in_order",
+   "test_example_leftover_and_strict",
+   "test_prompts_empty_when_no_prompt",
+   "test_last_line_without_newline",
+   "test_exhausted_input_adds_no_tuple",
+   "test_getchar_adds_no_tuple",
+   "test_direct_stdin_read_adds_no_tuple",
+   "test_unread_input_none_input",
+   "test_unread_input_no_reads",
+   "test_unread_input_bytes_decoded_with_charset",
+   "test_unread_input_utf8_text",
+   "test_unread_input_echo_stdin_writes_nothing"
+  ],
+  "R7": [
+   "test_result_constructor_defaults",
+   "test_result_constructor_explicit_none",
+   "test_result_constructor_new_keywords"
+  ],
+  "R8": [
+   "test_strict_false_leftover_does_not_change_outcome",
+   "test_strict_input_not_forwarded_to_main",
+   "test_strict_false_with_catch_exceptions_false"
+  ],
+  "R9": [
+   "test_example_leftover_and_strict",
+   "test_unread_input_error_class",
+   "test_unread_input_error_message_line_count"
+  ],
+  "R10": [
+   "test_example_leftover_and_strict",
+   "test_unread_input_error_message_line_count",
+   "test_strict_error_result_fields",
+   "test_strict_error_keeps_return_value",
+   "test_strict_effective_catch_exceptions_from_invoke",
+   "test_strict_explicit_exit_zero_counts_as_success"
+  ],
+  "R11": [
+   "test_example_leftover_and_strict",
+   "test_strict_raises_with_catch_exceptions_false_and_restores_streams",
+   "test_strict_raises_when_runner_catch_exceptions_false"
+  ],
+  "R12": [
+   "test_strict_command_exception_wins",
+   "test_strict_command_exception_wins_not_caught",
+   "test_strict_nonzero_exit_wins",
+   "test_strict_nonzero_exit_wins_not_caught",
+   "test_strict_usage_error_wins",
+   "test_strict_abort_wins",
+   "test_strict_all_consumed_same_as_not_strict",
+   "test_strict_all_consumed_not_caught_returns"
+  ]
+ },
+ "probe_tags": {
+  "probe_choice_invalid_then_valid": [
+   2,
+   4
+  ],
+  "probe_confirm_no_default_empty_then_yes": [
+   3,
+   4
+  ],
+  "probe_hidden_empty_with_default_confirmation": [
+   4,
+   5
+  ],
+  "probe_hidden_confirmation_mismatch": [
+   4,
+   5
+  ],
+  "probe_strict_single_newline_left": [
+   9,
+   10
+  ],
+  "probe_strict_trailing_text_no_newline": [
+   9,
+   10
+  ],
+  "probe_strict_many_blank_lines": [
+   9,
+   10
+  ],
+  "probe_bytes_latin1_unread": [
+   6
+  ],
+  "probe_bytesio_input_unread": [
+   6
+  ],
+  "probe_echo_stdin_strict": [
+   6,
+   10
+  ],
+  "probe_echo_stdin_direct_read": [
+   4,
+   6
+  ],
+  "probe_getchar_then_prompt": [
+   4,
+   6
+  ],
+  "probe_stdin_read_all": [
+   4,
+   6
+  ],
+  "probe_err_prompt_streams": [
+   2
+  ],
+  "probe_color_styled_default": [
+   2
+  ],
+  "probe_color_styled_without_color": [
+   2
+  ],
+  "probe_option_prompt_int_default": [
+   1,
+   2,
+   4
+  ],
+  "probe_bool_flag_option_prompt": [
+   1,
+   2
+  ],
+  "probe_option_prompt_skipped_when_given": [
+   1,
+   6
+  ],
+  "probe_strict_value_error_with_leftover": [
+   12
+  ],
+  "probe_strict_exit_zero_with_leftover": [
+   10
+  ],
+  "probe_strict_exit_string_with_leftover": [
+   12
+  ],
+  "probe_strict_not_standalone_return": [
+   10
+  ],
+  "probe_strict_input_exhausted_abort": [
+   4,
+   12
+  ],
+  "probe_strict_raised_not_caught": [
+   11
+  ],
+  "probe_strict_exc_info_types": [
+   10
+  ],
+  "probe_error_class_mro": [
+   9
+  ],
+  "probe_result_constructor_defaults": [
+   7
+  ],
+  "probe_trailing_spaces_and_tabs": [
+   3
+  ],
+  "probe_crlf_answers": [
+   3
+  ],
+  "probe_prompt_custom_suffix_hidden_choices": [
+   2
+  ],
+  "probe_show_default_string": [
+   2
+  ],
+  "probe_value_proc_rejects": [
+   4
+  ],
+  "probe_two_invocations_independent": [
+   1,
+   6
+  ],
+  "probe_unicode_prompt_and_answer": [
+   2,
+   3,
+   6
+  ]
+ },
+ "record": {
+  "agent": "tester",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

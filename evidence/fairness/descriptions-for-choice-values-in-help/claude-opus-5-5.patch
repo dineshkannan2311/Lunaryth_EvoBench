@@ -1,0 +1,104 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..0136bda 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3418,6 +3418,15 @@ class Option(Parameter):
+             extra_str = "; ".join(extra_items)
+             help = f"{help}  [{extra_str}]" if help else f"[{extra_str}]"
+ 
++        if isinstance(self.type, types.Choice) and self.show_choices:
++            lines = self.type._description_lines(ctx)
++            if lines:
++                joined = "\n".join(lines)
++                if help:
++                    help = f"{help}\n\n\b\n{joined}"
++                else:
++                    help = f"\b\n{joined}"
++
+         return self.get_help_spec(ctx), help
+ 
+     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..64ad3c0 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -373,17 +373,55 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+     case_sensitive: bool
+ 
+     def __init__(
+-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True
++        self,
++        choices: cabc.Iterable[_ValueT_co],
++        case_sensitive: bool = True,
++        descriptions: cabc.Mapping[t.Any, str] | None = None,
+     ) -> None:
+         self.choices = tuple(choices)
+         self.case_sensitive = case_sensitive
+ 
++        if descriptions is not None:
++            for key in descriptions:
++                if not any(key == choice for choice in self.choices):
++                    raise ValueError(
++                        f"Description given for unknown choice {key!r}."
++                    )
++            self.descriptions: dict[t.Any, str] | None = dict(descriptions)
++        else:
++            self.descriptions = None
++
++    def _description_for(self, choice: t.Any) -> str | None:
++        descriptions = getattr(self, "descriptions", None)
++        if not descriptions:
++            return None
++        for key, value in descriptions.items():
++            if key == choice:
++                return value
++        return None
++
++    def _description_lines(self, ctx: Context | None) -> list[str]:
++        lines = []
++        for choice in self.choices:
++            desc = self._description_for(choice)
++            if desc is not None:
++                lines.append(f"{self.normalize_choice(choice, ctx)}: {desc}")
++        return lines
++
+     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:
+-        return {
++        info: t.Any = {
+             "choices": self.choices,
+             "case_sensitive": self.case_sensitive,
+             **super().to_info_dict(),
+         }
++        if getattr(self, "descriptions", None):
++            descs = {}
++            for choice in self.choices:
++                desc = self._description_for(choice)
++                if desc is not None:
++                    descs[self.normalize_choice(choice, None)] = desc
++            info["descriptions"] = descs
++        return info  # type: ignore[no-any-return]
+ 
+     def _normalized_mapping(
+         self, ctx: Context | None = None
+@@ -505,14 +543,17 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+         """
+         from click.shell_completion import CompletionItem
+ 
+-        str_choices = [self.normalize_choice(choice, ctx) for choice in self.choices]
++        pairs = [
++            (self.normalize_choice(choice, ctx), self._description_for(choice))
++            for choice in self.choices
++        ]
+         if self.case_sensitive:
+-            matched = (c for c in str_choices if c.startswith(incomplete))
++            matched = [(c, h) for c, h in pairs if c.startswith(incomplete)]
+         else:
+             incomplete = incomplete.lower()
+-            matched = (c for c in str_choices if c.lower().startswith(incomplete))
++            matched = [(c, h) for c, h in pairs if c.lower().startswith(incomplete)]
+ 
+-        return [CompletionItem(c) for c in matched]
++        return [CompletionItem(c, help=h) for c, h in matched]
+ 
+ 
+ class DateTimeInfoDict(ParamTypeInfoDict):

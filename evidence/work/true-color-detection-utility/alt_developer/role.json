@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "true-color-detection-utility",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "4a044bcf987d9654f2fe1d909439ee6a9e08f36c003b6010b6c48cd9ad8c40b4",
+  "instruction.md": "c5e71b74b22bc91356c1e29f976d6f9200d68a81a5b567323c2399aa7f696b2b"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 1
+}

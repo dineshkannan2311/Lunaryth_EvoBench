@@ -1,0 +1,89 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..2a4e9a6 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3418,6 +3418,21 @@ class Option(Parameter):
+             extra_str = "; ".join(extra_items)
+             help = f"{help}  [{extra_str}]" if help else f"[{extra_str}]"
+ 
++        # Add choice descriptions if this option uses a Choice type with descriptions
++        if self.show_choices and isinstance(self.type, Choice) and self.type.descriptions:
++            choice_type = self.type
++            normalized_mapping = choice_type._normalized_mapping(ctx=ctx)
++            desc_lines = []
++            for choice in choice_type.choices:
++                if choice in choice_type.descriptions:
++                    normalized = normalized_mapping[choice]
++                    desc = choice_type.descriptions[choice]
++                    desc_lines.append(f"{normalized}: {desc}")
++            if desc_lines:
++                # Separator: two newlines, backspace (no-rewrap marker), newline
++                separator = "\n\n\b\n"
++                help = f"{help}{separator}" + "\n".join(desc_lines)
++
+         return self.get_help_spec(ctx), help
+ 
+     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..d0a6280 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -373,17 +373,39 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+     case_sensitive: bool
+ 
+     def __init__(
+-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True
++        self,
++        choices: cabc.Iterable[_ValueT_co],
++        case_sensitive: bool = True,
++        descriptions: cabc.Mapping[_ValueT_co, str] | None = None,
+     ) -> None:
+         self.choices = tuple(choices)
+         self.case_sensitive = case_sensitive
++        if descriptions is None:
++            self.descriptions: dict[_ValueT_co, str] | None = None
++        else:
++            self.descriptions = dict(descriptions)
++            # Validate that all description keys are valid choices
++            choice_set = set(self.choices)
++            for key in self.descriptions:
++                if key not in choice_set:
++                    raise ValueError(
++                        f"Description given for unknown choice {key!r}."
++                    )
+ 
+     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:
+-        return {
++        info_dict = {
+             "choices": self.choices,
+             "case_sensitive": self.case_sensitive,
+             **super().to_info_dict(),
+         }
++        if self.descriptions:
++            # Map normalized choice strings to descriptions
++            normalized_mapping = self._normalized_mapping(ctx=None)
++            info_dict["descriptions"] = {
++                normalized_mapping[choice]: desc
++                for choice, desc in self.descriptions.items()
++            }
++        return info_dict
+ 
+     def _normalized_mapping(
+         self, ctx: Context | None = None
+@@ -512,7 +534,15 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+             incomplete = incomplete.lower()
+             matched = (c for c in str_choices if c.lower().startswith(incomplete))
+ 
+-        return [CompletionItem(c) for c in matched]
++        # Build a mapping from normalized choice to description
++        normalized_mapping = self._normalized_mapping(ctx=ctx)
++        desc_map = {}
++        if self.descriptions:
++            for choice, desc in self.descriptions.items():
++                normalized = normalized_mapping[choice]
++                desc_map[normalized] = desc
++
++        return [CompletionItem(c, help=desc_map.get(c)) for c in matched]
+ 
+ 
+ class DateTimeInfoDict(ParamTypeInfoDict):

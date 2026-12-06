@@ -1,0 +1,26 @@
+{
+ "role": "alt_developer",
+ "mode": "api",
+ "approach": "Added `click.spinner` in termui.py as a thin public wrapper that calls one private module-level function, `_spinner_context`. That function holds all the logic: it validates `frames`, then returns a `contextlib.contextmanager` object. The stream and its `isatty()` result are resolved once on entry. A lock protects the frame index, the last-line width and an 'active' flag, so ticks after exit write nothing. In auto mode a daemon thread ticks every 0.1s (first tick after 0.1s) and is joined before the cleanup is written. I only start the thread when the stream is a terminal and the spinner is not hidden, since ticks write nothing otherwise. `sys.stdout` is read on entry so `CliRunner` captures it. The `as` target is a `SimpleNamespace` with `label` and `tick`. `spinner` is also exported in `__init__.py`.",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..ed893ae 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -51,6 +51,7 @@ from .termui import pause as pause\n from .termui import progressbar as progressbar\n from .termui import prompt as prompt\n from .termui import secho as secho\n+from .termui import spinner as spinner\n from .termui import style as style\n from .termui import unstyle as unstyle\n from .types import BOOL as BOOL\ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..7a42b66 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -1022,3 +1022,104 @@ def pause(info: str | None = None, err: bool = False) -> None:\n     finally:\n         if info:\n             echo(err=err)\n+\n+\n+def _spinner_context(\n+    label: str,\n+    file: t.TextIO | None,\n+    hidden: bool,\n+    frames: str,\n+    auto: bool,\n+) -> AbstractContextManager[t.Any]:\n+    \"\"\"Build the context manager behind :func:`spinner`.\"\"\"\n+    if not frames:\n+        raise ValueError(\"frames must not be empty\")\n+\n+    import threading\n+    import types\n+    from contextlib import contextmanager\n+\n+    @contextmanager\n+    def run() -> cabc.Iterator[t.Any]:\n+        stream = file if file is not None else sys.stdout\n+        is_tty = isatty(stream)\n+        state = {\"index\": 0, \"width\": 0, \"active\": True}\n+        lock = threading.Lock()\n+        handle = types.SimpleNamespace(label=label)\n+        writes_line = is_tty and not hidden\n+\n+        def tick() -> None:\n+            if not writes_line:\n+                return\n+\n+            with lock:\n+                if not state[\"active\"]:\n+                    return\n+\n+                line = f\"{frames[state['index'] % len(frames)]} {handle.label}\"\n+                stream.write(\"\\r\" + line)\n+                stream.flush()\n+                state[\"width\"] = len(line)\n+                state[\"index\"] += 1\n+\n+        handle.tick = tick\n+\n+        if not hidden and not is_tty:\n+            stream.write(f\"{label}\\n\")\n+            stream.flush()\n+\n+        stop = threading.Event()\n+        thread = None\n+\n+        if auto and writes_line:\n+\n+            def loop() -> None:\n+                while not stop.wait(0.1):\n+                    tick()\n+\n+            thread = threading.Thread(target=loop, daemon=True)\n+            thread.start()\n+\n+        try:\n+            yield handle\n+        finally:\n+            stop.set()\n+\n+            if thread is not None:\n+                thread.join()\n+\n+            with lock:\n+                state[\"active\"] = False\n+\n+                if writes_line:\n+                    stream.write(\"\\r\" + \" \" * state[\"width\"] + \"\\r\")\n+                    stream.flush()\n+\n+    return run()\n+\n+\n+def spinner(\n+    label: str = \"\",\n+    file: t.TextIO | None = None,\n+    hidden: bool = False,\n+    frames: str = \"|/-\\\\\",\n+    auto: bool = True,\n+) -> AbstractContextManager[t.Any]:\n+    \"\"\"Context manager showing a text spinner for tasks of unknown length.\n+\n+    On a terminal a single line is animated and removed when the block\n+    ends. On a non-terminal stream only the label is written once.\n+\n+    The ``as`` target has a ``tick()`` method and a ``label`` attribute.\n+\n+    :param label: the text shown next to the spinner.\n+    :param file: the stream to write to. Defaults to standard output,\n+        resolved when the block is entered.\n+    :param hidden: write nothing at all.\n+    :param frames: the characters to cycle through. Must not be empty.\n+    :param auto: advance the spinner from a background thread every 0.1\n+        seconds. If false only ``tick()`` advances it.\n+\n+    .. versionadded:: 8.5.0\n+    \"\"\"\n+    return _spinner_context(label, file, hidden, frames, auto)\n",
+ "files": [
+  "src/click/__init__.py",
+  "src/click/termui.py"
+ ],
+ "record": {
+  "agent": "alt_developer",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 38862,
+    "output_tokens": 2899,
+    "reused": false
+   }
+  ]
+ }
+}

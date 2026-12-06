@@ -1,0 +1,106 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..16bb66c 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -42,6 +42,7 @@ from .formatting import wrap_text as wrap_text
+ from .globals import get_current_context as get_current_context
+ from .termui import clear as clear
+ from .termui import confirm as confirm
++from .termui import echo_table as echo_table
+ from .termui import echo_via_pager as echo_via_pager
+ from .termui import edit as edit
+ from .termui import get_pager_file as get_pager_file
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..398be9b 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -15,6 +15,7 @@ from gettext import gettext as _
+ from . import _compat
+ from ._compat import isatty
+ from ._compat import strip_ansi
++from ._compat import term_len
+ from .exceptions import Abort
+ from .exceptions import UsageError
+ from .globals import resolve_color_default
+@@ -990,6 +991,81 @@ def raw_terminal() -> AbstractContextManager[int]:
+     return f()
+ 
+ 
++def echo_table(
++    rows: cabc.Iterable[cabc.Sequence[t.Any]],
++    headers: cabc.Sequence[t.Any] | None = None,
++    align: cabc.Sequence[str] | None = None,
++    sep: str = "  ",
++    file: t.IO[t.AnyStr] | None = None,
++    err: bool = False,
++) -> None:
++    """Prints rows of data as an aligned plain-text table.
++
++    :param rows: An iterable of sequences of cells.
++    :param headers: Optional sequence of header cells.
++    :param align: Optional sequence of 'left' or 'right' per column.
++    :param sep: Column separator string (default: two spaces).
++    :param file: File to write to (default: stdout).
++    :param err: If true, write to stderr instead of stdout.
++
++    .. versionadded:: 8.6
++    """
++    rows_list = list(rows)
++
++    if headers is not None:
++        num_cols = len(headers)
++        headers_list = [str(h) for h in headers]
++    else:
++        if not rows_list:
++            return
++        num_cols = len(rows_list[0])
++        headers_list = None
++
++    if align is not None:
++        align_list = list(align)
++        for a in align_list:
++            if a not in ("left", "right"):
++                raise ValueError(f"align must be 'left' or 'right', got {a!r}.")
++        if num_cols > 0 and len(align_list) != num_cols:
++            raise ValueError(f"align has {len(align_list)} values, expected {num_cols}.")
++    else:
++        align_list = ["left"] * num_cols
++
++    str_rows = []
++    for i, row in enumerate(rows_list):
++        if len(row) != num_cols:
++            raise ValueError(f"Row {i} has {len(row)} cells, expected {num_cols}.")
++        str_rows.append([str(cell) for cell in row])
++
++    col_widths = [0] * num_cols
++    if headers_list is not None:
++        for j, header in enumerate(headers_list):
++            col_widths[j] = max(col_widths[j], term_len(header))
++    for row in str_rows:
++        for j, cell in enumerate(row):
++            col_widths[j] = max(col_widths[j], term_len(cell))
++
++    def format_row(cells: list[str], alignments: list[str]) -> str:
++        parts = []
++        for cell, width, alignment in zip(cells, col_widths, alignments):
++            visible_len = term_len(cell)
++            padding = width - visible_len
++            if alignment == "left":
++                parts.append(cell + " " * padding)
++            else:
++                parts.append(" " * padding + cell)
++        line = sep.join(parts)
++        return line.rstrip(" ")
++
++    if headers_list is not None:
++        echo(format_row(headers_list, align_list), file=file, err=err)
++        sep_parts = ["-" * w for w in col_widths]
++        echo(sep.join(sep_parts), file=file, err=err)
++
++    for row in str_rows:
++        echo(format_row(row, align_list), file=file, err=err)
++
++
+ def pause(info: str | None = None, err: bool = False) -> None:
+     """This command stops execution and waits for the user to press any
+     key to continue.  This is similar to the Windows batch "pause"

@@ -1,0 +1,95 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..16bb66c 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -42,6 +42,7 @@ from .formatting import wrap_text as wrap_text
+ from .globals import get_current_context as get_current_context
+ from .termui import clear as clear
+ from .termui import confirm as confirm
++from .termui import echo_table as echo_table
+ from .termui import echo_via_pager as echo_via_pager
+ from .termui import edit as edit
+ from .termui import get_pager_file as get_pager_file
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..e577ec3 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -811,6 +811,78 @@ def secho(
+     return echo(message, file=file, nl=nl, err=err, color=color)
+ 
+ 
++def echo_table(
++    rows: cabc.Iterable[cabc.Sequence[t.Any]],
++    headers: cabc.Sequence[t.Any] | None = None,
++    align: cabc.Sequence[str] | None = None,
++    sep: str = "  ",
++    file: t.IO[t.Any] | None = None,
++    err: bool = False,
++) -> None:
++    """Print rows as an aligned plain-text table, using :func:`echo`.
++
++    Column widths are based on the visible width of cells, ignoring ANSI
++    styles.
++
++    :param rows: an iterable of sequences of cells.
++    :param headers: optional header cells.
++    :param align: optional ``'left'``/``'right'`` entry per column.
++    :param sep: the separator between columns.
++    :param file: the file to write to, as for :func:`echo`.
++    :param err: write to stderr, as for :func:`echo`.
++
++    .. versionadded:: 8.5.0
++    """
++    table = [[str(cell) for cell in row] for row in rows]
++    head = None if headers is None else [str(cell) for cell in headers]
++
++    if head is not None:
++        ncols = len(head)
++    elif table:
++        ncols = len(table[0])
++    else:
++        ncols = 0
++
++    aligns: list[str]
++    if align is not None:
++        aligns = list(align)
++        for entry in aligns:
++            if entry != "left" and entry != "right":
++                raise ValueError(
++                    f"align must be 'left' or 'right', got {entry!r}."
++                )
++        if ncols and len(aligns) != ncols:
++            raise ValueError(f"align has {len(aligns)} values, expected {ncols}.")
++    else:
++        aligns = ["left"] * ncols
++
++    for index, row in enumerate(table):
++        if len(row) != ncols:
++            raise ValueError(f"Row {index} has {len(row)} cells, expected {ncols}.")
++
++    if not table and head is None:
++        return
++
++    widths = [0] * ncols
++    for row in ([head] if head is not None else []) + table:
++        for i, cell in enumerate(row):
++            widths[i] = max(widths[i], len(strip_ansi(cell)))
++
++    def fmt(row: list[str]) -> str:
++        parts = []
++        for i, cell in enumerate(row):
++            pad = " " * (widths[i] - len(strip_ansi(cell)))
++            parts.append(pad + cell if aligns[i] == "right" else cell + pad)
++        return sep.join(parts).rstrip(" ")
++
++    if head is not None:
++        echo(fmt(head), file=file, err=err)
++        echo(sep.join("-" * w for w in widths), file=file, err=err)
++
++    for row in table:
++        echo(fmt(row), file=file, err=err)
++
++
+ @t.overload
+ def edit(
+     text: bytes | bytearray,

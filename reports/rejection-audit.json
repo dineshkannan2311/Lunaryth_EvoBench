@@ -1,0 +1,237 @@
+[
+ {
+  "rule": "edit <n>: the search text appears <n> times in src/click/<file>; it must appear exactly once",
+  "count": 14,
+  "tasks": [
+   "ip-address-parameter-type",
+   "mutually-exclusive-options",
+   "secret-option-for-sensitive-input"
+  ],
+  "examples": [
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "edit 2: the search text appears 0 times in src/click/decorators.py; it must appear exactly once",
+    "log": ".cache\\logs\\parallel\\mutually-exclusive-options.log"
+   },
+   {
+    "task": "secret-option-for-sensitive-input",
+    "agent": "developer",
+    "problem": "edit 1: the search text appears 0 times in src/click/core.py; it must appear exactly once",
+    "log": ".cache\\logs\\parallel\\secret-option-for-sensitive-input.log"
+   },
+   {
+    "task": "secret-option-for-sensitive-input",
+    "agent": "developer",
+    "problem": "edit 2: the search text appears 0 times in src/click/core.py; it must appear exactly once",
+    "log": ".cache\\logs\\parallel\\secret-option-for-sensitive-input.log"
+   }
+  ]
+ },
+ {
+  "rule": "test TestTrueColorSupported::<test>: the docstring must start with its requirement numbers, e.g. <x>",
+  "count": 7,
+  "tasks": [
+   "true-color-detection-utility"
+  ],
+  "examples": [
+   {
+    "task": "true-color-detection-utility",
+    "agent": "tester",
+    "problem": "test TestTrueColorSupported::test_example_1: the docstring must start with its requirement numbers, e.g. 'R2, R5: ...'",
+    "log": ".cache\\m3-rest.log"
+   },
+   {
+    "task": "true-color-detection-utility",
+    "agent": "tester",
+    "problem": "test TestTrueColorSupported::test_example_2: the docstring must start with its requirement numbers, e.g. 'R2, R5: ...'",
+    "log": ".cache\\m3-rest.log"
+   },
+   {
+    "task": "true-color-detection-utility",
+    "agent": "tester",
+    "problem": "test TestTrueColorSupported::test_example_3: the docstring must start with its requirement numbers, e.g. 'R2, R5: ...'",
+    "log": ".cache\\m3-rest.log"
+   }
+  ]
+ },
+ {
+  "rule": "work order <n>: <test> is still in the file, unchanged; remove it or fix it (changes.json must describe what the file really does)",
+  "count": 4,
+  "tasks": [
+   "selection-menu-for-terminal"
+  ],
+  "examples": [
+   {
+    "task": "selection-menu-for-terminal",
+    "agent": "repair",
+    "problem": "work order 1: test_selection_ctrl_c_raises_abort is still in the file, unchanged; remove it or fix it (changes.json must describe what the file really does)",
+    "log": ".cache\\logs\\parallel\\selection-menu-for-terminal.log"
+   },
+   {
+    "task": "selection-menu-for-terminal",
+    "agent": "repair",
+    "problem": "work order 2: test_selection_eof_raises_abort is still in the file, unchanged; remove it or fix it (changes.json must describe what the file really does)",
+    "log": ".cache\\logs\\parallel\\selection-menu-for-terminal.log"
+   },
+   {
+    "task": "selection-menu-for-terminal",
+    "agent": "repair",
+    "problem": "work order 3: test_selection_err_default_false is still in the file, unchanged; remove it or fix it (changes.json must describe what the file really does)",
+    "log": ".cache\\logs\\parallel\\selection-menu-for-terminal.log"
+   }
+  ]
+ },
+ {
+  "rule": "the original text of src/click/<file> (copy search text from here exactly):",
+  "count": 3,
+  "tasks": [
+   "mutually-exclusive-options",
+   "secret-option-for-sensitive-input"
+  ],
+  "examples": [
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "the original text of src/click/decorators.py (copy search text from here exactly):",
+    "log": ".cache\\logs\\parallel\\mutually-exclusive-options.log"
+   },
+   {
+    "task": "secret-option-for-sensitive-input",
+    "agent": "developer",
+    "problem": "the original text of src/click/core.py (copy search text from here exactly):",
+    "log": ".cache\\logs\\parallel\\secret-option-for-sensitive-input.log"
+   },
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "the original text of src/click/__init__.py (copy search text from here exactly):",
+    "log": ".cache\\m5-run3.log"
+   }
+  ]
+ },
+ {
+  "rule": "source of tests/<file>::<test>[body-<n>]:",
+  "count": 2,
+  "tasks": [
+   "mutually-exclusive-options"
+  ],
+  "examples": [
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "source of tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-1]:",
+    "log": ".cache\\logs\\parallel\\mutually-exclusive-options.log"
+   },
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "source of tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-2]:",
+    "log": ".cache\\logs\\parallel\\mutually-exclusive-options.log"
+   }
+  ]
+ },
+ {
+  "rule": "the change is empty: no file under src/ was modified",
+  "count": 2,
+  "tasks": [
+   "secret-option-for-sensitive-input",
+   "tamper-proof-configuration-file"
+  ],
+  "examples": [
+   {
+    "task": "secret-option-for-sensitive-input",
+    "agent": "developer",
+    "problem": "the change is empty: no file under src/ was modified",
+    "log": ".cache\\logs\\parallel\\secret-option-for-sensitive-input.log"
+   },
+   {
+    "task": "tamper-proof-configuration-file",
+    "agent": "developer",
+    "problem": "the change is empty: no file under src/ was modified",
+    "log": ".cache\\logs\\parallel\\tamper-proof-configuration-file.log"
+   }
+  ]
+ },
+ {
+  "rule": "requirement <n> is broken across lines (<x>...); a \\n meant as text became a real line break",
+  "count": 2,
+  "tasks": [
+   "secure-file-path-validation"
+  ],
+  "examples": [
+   {
+    "task": "secure-file-path-validation",
+    "agent": "repair",
+    "problem": "requirement 7 is broken across lines ('- Whether the original input was absolut'...); a \\n meant as text became a real line break",
+    "log": ".cache\\logs\\parallel\\secure-file-path-validation.log"
+   },
+   {
+    "task": "secure-file-path-validation",
+    "agent": "repair",
+    "problem": "requirement 10 is broken across lines ('- If `resolve_path` is `True`, resolutio'...); a \\n meant as text became a real line break",
+    "log": ".cache\\logs\\parallel\\secure-file-path-validation.log"
+   }
+  ]
+ },
+ {
+  "rule": "your change breaks <n> existing test(s) of the project; they must keep passing: tests/<file>::<test>, tests/<file>::<test>[body-<n>], tests/",
+  "count": 1,
+  "tasks": [
+   "mutually-exclusive-options"
+  ],
+  "examples": [
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "your change breaks 939 existing test(s) of the project; they must keep passing: tests/test_abort_interrupt.py::test_interrupt_while_exiting_after_success, tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-1], tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-2], tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-None], tests/test_abort_interrupt.py::test_interrupt_while_reporting_error, tests/test_abort_interrupt.py::test_late_interrupt_with_disabled_standalone_mode, tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset[argument_kwargs0-pass_argv0], tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset[argument_kwargs1-pass_argv1], tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset[argument_kwargs2-pass_argv2], tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset[argument_kwargs3-pass_argv3], tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset[argument_kwargs4-pass_argv4], tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset[argument_kwargs5-pass_argv5], tests/test_arguments.py::test_argument_explicit_envvar_case_sensitivity[exact], tests/test_arguments.py::test_argument_explicit_envvar_case_sensitivity[lower], tests/test_arguments.py::test_argument_explicit_envvar_case_sensitivity[upper], tests/test_arguments.py::test_argument_has_no_auto_envvar, tests/test_arguments.py::test_argument_metavar_renders_what_a_declaration_may_not, tests/test_arguments.py::test_argument_name_can_collide_with_an_option, tests/test_arguments.py::test_argument_name_case_transform_can_collide, tests/test_arguments.py::test_argument_name_keeps_its_normalization_form",
+    "log": ".cache\\logs\\parallel\\mutually-exclusive-options.log"
+   }
+  ]
+ },
+ {
+  "rule": "source of tests/<file>::<test>:",
+  "count": 1,
+  "tasks": [
+   "mutually-exclusive-options"
+  ],
+  "examples": [
+   {
+    "task": "mutually-exclusive-options",
+    "agent": "alt_developer",
+    "problem": "source of tests/test_abort_interrupt.py::test_interrupt_while_exiting_after_success:",
+    "log": ".cache\\logs\\parallel\\mutually-exclusive-options.log"
+   }
+  ]
+ },
+ {
+  "rule": "your change breaks <n> existing test(s) of the project; they must keep passing: tests/<file>::<test>[-Error: Invalid value for <x>: Value mu",
+  "count": 1,
+  "tasks": [
+   "secret-option-for-sensitive-input"
+  ],
+  "examples": [
+   {
+    "task": "secret-option-for-sensitive-input",
+    "agent": "developer",
+    "problem": "your change breaks 32 existing test(s) of the project; they must keep passing: tests/test_arguments.py::test_bad_defaults_for_nargs[-Error: Invalid value for '[A]...': Value must be an iterable.], tests/test_arguments.py::test_bad_defaults_for_nargs[12-Error: Invalid value for '[A]...': Value must be an iterable.], tests/test_arguments.py::test_bad_defaults_for_nargs[7.9-Error: Invalid value for '[A]...': Value must be an iterable.], tests/test_arguments.py::test_bad_defaults_for_nargs[False-Error: Invalid value for '[A]...': Value must be an iterable.], tests/test_arguments.py::test_bad_defaults_for_nargs[True-Error: Invalid value for '[A]...': Value must be an iterable.], tests/test_arguments.py::test_bad_defaults_for_nargs[Yo-Error: Invalid value for '[A]...': Value must be an iterable.], tests/test_arguments.py::test_bad_defaults_for_nargs[default10-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default11-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default12-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default13-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default14-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default15-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default16-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default17-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default18-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default19-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default20-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default21-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default22-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.], tests/test_arguments.py::test_bad_defaults_for_nargs[default6-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.]",
+    "log": ".cache\\logs\\parallel\\secret-option-for-sensitive-input.log"
+   }
+  ]
+ },
+ {
+  "rule": "requirements with no test: R<n> (every requirement needs one)",
+  "count": 1,
+  "tasks": [
+   "true-color-detection-utility"
+  ],
+  "examples": [
+   {
+    "task": "true-color-detection-utility",
+    "agent": "tester",
+    "problem": "requirements with no test: R7 (every requirement needs one)",
+    "log": ".cache\\m3-rest.log"
+   }
+  ]
+ }
+]

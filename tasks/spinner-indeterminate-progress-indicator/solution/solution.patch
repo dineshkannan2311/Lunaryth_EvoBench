@@ -1,0 +1,120 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ed893ae 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -51,6 +51,7 @@ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
+ from .termui import secho as secho
++from .termui import spinner as spinner
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..d669602 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -7,10 +7,13 @@ import itertools
+ import os
+ import re
+ import sys
++import threading
+ import typing as t
+ from contextlib import AbstractContextManager
++from contextlib import contextmanager
+ from contextlib import redirect_stdout
+ from gettext import gettext as _
++from types import SimpleNamespace
+ 
+ from . import _compat
+ from ._compat import isatty
+@@ -811,6 +814,89 @@ def secho(
+     return echo(message, file=file, nl=nl, err=err, color=color)
+ 
+ 
++def spinner(
++    label: str = "",
++    file: t.TextIO | None = None,
++    hidden: bool = False,
++    frames: str = "|/-\\",
++    auto: bool = True,
++) -> AbstractContextManager[t.Any]:
++    """Context manager showing a text spinner for tasks of unknown length.
++
++    On a terminal a single line is animated and removed when the block
++    ends. On a non-terminal stream only the label is written once. The
++    ``as`` target has a ``tick()`` method and a ``label`` attribute.
++
++    :param label: the text shown next to the spinner.
++    :param file: the stream to write to. Defaults to standard output,
++        resolved when the block is entered.
++    :param hidden: write nothing at all.
++    :param frames: the characters to cycle through.
++    :param auto: advance the spinner from a background thread every 0.1
++        seconds. If false, only ``tick()`` advances it.
++
++    .. versionadded:: 8.5.0
++    """
++    if not frames:
++        raise ValueError("frames must not be empty")
++
++    @contextmanager
++    def _spin() -> cabc.Iterator[t.Any]:
++        stream = file if file is not None else sys.stdout
++        is_tty = isatty(stream)
++        lock = threading.Lock()
++        stop = threading.Event()
++        index = 0
++        width = 0
++        active = True
++
++        def tick() -> None:
++            nonlocal index, width
++
++            with lock:
++                if hidden or not is_tty or not active:
++                    return
++
++                line = f"{frames[index % len(frames)]} {target.label}"
++                stream.write(f"\r{line}")
++                stream.flush()
++                index += 1
++                width = len(line)
++
++        target = SimpleNamespace(label=label, tick=tick)
++        thread: threading.Thread | None = None
++
++        if not hidden:
++            if not is_tty:
++                stream.write(f"{label}\n")
++                stream.flush()
++            elif auto:
++
++                def run() -> None:
++                    while not stop.wait(0.1):
++                        tick()
++
++                thread = threading.Thread(target=run, daemon=True)
++                thread.start()
++
++        try:
++            yield target
++        finally:
++            stop.set()
++
++            if thread is not None:
++                thread.join()
++
++            with lock:
++                active = False
++
++                if is_tty and not hidden:
++                    stream.write(f"\r{' ' * width}\r")
++                    stream.flush()
++
++    return _spin()
++
++
+ @t.overload
+ def edit(
+     text: bytes | bytearray,

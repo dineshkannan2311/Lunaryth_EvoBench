@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "selection-menu-for-terminal",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "3085be3afa87222157a52d164e221efa385c481443b2cde78878b479c7d6e2ed",
+  "instruction.md": "e9633f39ab201627f10b1addc69a33f1e8660ae3743e6302356bd9b665ab77f2"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 1
+}

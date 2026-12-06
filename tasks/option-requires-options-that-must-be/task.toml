@@ -1,0 +1,43 @@
+schema_version = "1.4"
+
+# Only the project's code folder is carried from the solver's container into the fresh grading
+# container. The tests used for grading are the grading image's own untouched copies.
+artifacts = ["/app/src"]
+
+[task]
+name = "lunaryth/click-option-requires-options-that-must-be"
+version = "1.0.0"
+description = "Option.requires: options that must be given together"
+keywords = ["feature-development", "click", "validation-rules", "commands"]
+
+[[task.authors]]
+name = "Team Lunaryth"
+
+[metadata]
+repository = "pallets/click"
+repository_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_tag = "8.5.1"
+license = "BSD-3-Clause"
+task_type = "feature-development"
+family = "validation-rules"
+difficulty = "hard"
+difficulty_source = "task size, plain code: 12 rules, 1 file(s) changed, 77 lines added, 82 secret tests = 6 of 8 points (0-2 easy, 3-5 medium, 6-8 hard)"
+generator = "EvoBench (Team Lunaryth)"
+
+[verifier]
+timeout_sec = 900.0
+# Grade in a fresh copy of the environment with no internet, so nothing the solver left behind
+# (or could download) can change the score.
+environment_mode = "separate"
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 1800.0
+# The solver works as an ordinary user, not as the all-powerful admin (root).
+user = "agent"
+
+[environment]
+build_timeout_sec = 900.0
+cpus = 2
+memory_mb = 4096

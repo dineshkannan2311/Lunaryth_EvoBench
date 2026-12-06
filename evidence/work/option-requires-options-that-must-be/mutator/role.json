@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "option-requires-options-that-must-be",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "f9690ffd3dbbfb698bc9cb096ad81ffd00a5b0ae488c52f69bac21693d35c795",
+  "instruction.md": "01764ad0f3899a232e08a2ddec4774bc9b740ca993b326c45032eda0ab0cb74d",
+  "answer key": "5efeab2096d72a63fc4718cdd2547004763706605b0a6454295d2626c5862bc1"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

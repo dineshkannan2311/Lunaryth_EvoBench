@@ -1,0 +1,10 @@
+[
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "If a category name provided by the user includes a trailing colon (e.g., 'User:'), should the implementation strip it before calling write_heading, or is the resulting double colon ('User::') acceptable? The task advises not to add a colon to the category name, but behavior with an input that already contains a colon is not specified.",
+  "requirements": [
+   4
+  ]
+ }
+]

@@ -1,0 +1,17 @@
+{
+ "role": "developer",
+ "slug": "secret-options-that-never-leak-their",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "614f2266f76b04f60cdf0ffbb2625b0e731d5c4449b5c65bb224fdad971ae5f1",
+  "instruction.md": "f79815bf3532a292b7d7aa6941f179a7b031e26392a79443e694256502a21b4b"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the alternative developer's work"
+ ],
+ "round": 1,
+ "target_file": "<project>/config\\target.click-8.5.1.yaml"
+}

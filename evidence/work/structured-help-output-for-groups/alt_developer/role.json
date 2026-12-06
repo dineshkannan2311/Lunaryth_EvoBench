@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "structured-help-output-for-groups",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "77962770db9bf6607051463133a59c910cc0d97523a007d379bd5e820bc4774f",
+  "instruction.md": "57d2320e02dde607e5e55685a0b32aaab17fed944525014effc4619eea23b63a"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 1
+}

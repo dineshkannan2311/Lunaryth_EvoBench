@@ -1,0 +1,120 @@
+{
+ "idea_id": "user-1",
+ "idea": {
+  "title": "click.echo_table prints rows as an aligned plain-text table",
+  "problem": "Many commands list things (jobs, users, files). Users write their own column padding every time, and it breaks with ANSI-styled cells or wide values. click already measures visible width for help pages but offers no public helper for tables.",
+  "behaviour": "Add click.echo_table(rows, headers=None, align=None, sep='  ', file=None, err=False). rows is an iterable of sequences; every cell is converted with str(). Each column width is the largest visible width of its cells and header, measured with term_len so ANSI codes do not count. Cells are padded with spaces and joined with sep; trailing spaces on each line are removed. When headers is given, a header line is printed followed by a line of '-' characters per column, each as wide as the column, joined with sep. align is a sequence of 'left' or 'right' per column (default all 'left'); any other value raises ValueError(\"align must be 'left' or 'right', got 'center'.\"). A row whose length differs from the first row or the headers raises ValueError('Row 2 has 3 cells, expected 2.') with 0-based row index. An empty rows with no headers prints nothing. Output goes through click.echo, so file, err and colour stripping behave like echo.",
+  "kind": "output-format",
+  "area": "terminal",
+  "modules": [
+   "click.termui",
+   "click.formatting",
+   "click.utils"
+  ],
+  "new_names": [
+   "click.echo_table"
+  ],
+  "gap": "- gap (terminal): There is no public helper to print rows of data as an aligned text table outside help pages."
+ },
+ "score": {
+  "id": "user-1",
+  "persona": "user",
+  "idea": {
+   "title": "click.echo_table prints rows as an aligned plain-text table",
+   "problem": "Many commands list things (jobs, users, files). Users write their own column padding every time, and it breaks with ANSI-styled cells or wide values. click already measures visible width for help pages but offers no public helper for tables.",
+   "behaviour": "Add click.echo_table(rows, headers=None, align=None, sep='  ', file=None, err=False). rows is an iterable of sequences; every cell is converted with str(). Each column width is the largest visible width of its cells and header, measured with term_len so ANSI codes do not count. Cells are padded with spaces and joined with sep; trailing spaces on each line are removed. When headers is given, a header line is printed followed by a line of '-' characters per column, each as wide as the column, joined with sep. align is a sequence of 'left' or 'right' per column (default all 'left'); any other value raises ValueError(\"align must be 'left' or 'right', got 'center'.\"). A row whose length differs from the first row or the headers raises ValueError('Row 2 has 3 cells, expected 2.') with 0-based row index. An empty rows with no headers prints nothing. Output goes through click.echo, so file, err and colour stripping behave like echo.",
+   "kind": "output-format",
+   "area": "terminal",
+   "modules": [
+    "click.termui",
+    "click.formatting",
+    "click.utils"
+   ],
+   "new_names": [
+    "click.echo_table"
+   ],
+   "gap": "- gap (terminal): There is no public helper to print rows of data as an aligned text table outside help pages."
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [
+   "REQ-0006"
+  ],
+  "related_requirements": [
+   "REQ-0004",
+   "REQ-0005",
+   "REQ-0415",
+   "REQ-0486",
+   "REQ-0530"
+  ],
+  "competitor": "",
+  "tests_guarding": 390,
+  "lines_touched": 2020,
+  "difficulty": "medium",
+  "gap_backed": true,
+  "score": 1.0,
+  "reasons": [
+   "+3 answers an evidenced gap",
+   "+1 medium",
+   "-3 overlaps existing behaviour (REQ-0006)"
+  ]
+ },
+ "slug": "click-echo-table-prints-rows-as",
+ "spec": {
+  "title": "click.echo_table prints rows as an aligned plain-text table",
+  "summary": "Add a public helper `click.echo_table` that prints rows of data as an aligned plain-text table, with optional headers, per-column left/right alignment and a configurable column separator. Commands that list things (jobs, users, files) no longer need hand-written column padding, and column widths are based on the visible width of each cell, so ANSI-styled cells created with `click.style` line up correctly. Output is written through `click.echo`, so `file`, `err` and colour stripping behave exactly as they do for `click.echo`.",
+  "new_names": [
+   "click.echo_table"
+  ],
+  "requirements": [
+   "A new public function `click.echo_table(rows, headers=None, align=None, sep='  ', file=None, err=False)` is available as `click.echo_table` and returns `None`. `rows` is any iterable (a list, tuple or generator) of sequences of cells; `headers` is `None` or a sequence of header cells; `sep` defaults to two spaces. Every cell and every header is converted to text with `str()` before measuring and printing (for example `3` becomes \"3\", `None` becomes \"None\").",
+   "The number of columns is `len(headers)` when `headers` is not `None`, otherwise the length of the first row. Each column's width is the largest visible width among that column's cells and its header (if any). Visible width is the number of characters after removing ANSI escape sequences, so the escape codes added by `click.style` do not count toward the width.",
+   "Each output line is built by padding every cell with spaces to its column width and joining the padded cells with `sep`; then all trailing space characters (\" \") are removed from the end of the line.",
+   "Every line is printed with `click.echo` (one line per table row, each followed by a newline), passing on `file` and `err`, so `err=True` writes to stderr, `file` writes to the given stream, and ANSI styles are stripped or kept exactly as `click.echo` would do for that stream. Widths are always computed from visible width, so the table stays aligned whether or not styles are stripped.",
+   "When `headers` is not `None`, the first printed line is the header line (formatted like a row, using the same widths and alignment), followed by a separator line made of one run of '-' characters per column, each exactly as wide as its column, joined with `sep` (for widths 8, 7 and 4 with the default `sep` the line is \"--------  -------  ----\"). The data rows follow in their original order. When `headers` is `None`, no header line and no '-' line are printed.",
+   "`align` is `None` (every column left-aligned) or a sequence with one entry per column, each entry being exactly 'left' or 'right'. A 'left' column puts the padding after the cell text; a 'right' column puts the padding before the cell text. Any other entry raises `ValueError` with the message \"align must be 'left' or 'right', got 'center'.\" where the value is shown with `repr()` (for example \"align must be 'left' or 'right', got 'middle'.\" for 'middle'); the first invalid entry is reported.",
+   "If `align` is not `None` and its length differs from the number of columns (and there is at least one column), `ValueError` is raised with the message \"align has 1 values, expected 2.\" (actual length, then the number of columns).",
+   "If any row has a different number of cells than the number of columns (taken from `headers` when given, otherwise from the first row), `ValueError` is raised with the message \"Row 2 has 3 cells, expected 2.\" where the row index is 0-based within `rows` (headers are not counted) and is the first mismatching row. When `headers` is given, the header length wins over the first row's length, so a first row that disagrees with the headers is reported as \"Row 0 has ... cells, expected ...\".",
+   "Validation order is: `align` entries first, then the `align` length, then row lengths. When any `ValueError` is raised, nothing at all is printed (no partial table, no header line).",
+   "If `rows` is empty and `headers` is `None`, nothing is printed (not even an empty line) and no error is raised. If `rows` is empty and `headers` is given, the header line and the '-' line are printed, with each column as wide as its header.",
+   "Existing behaviour is unchanged: `click.echo`, `click.secho`, `click.style`, `click.HelpFormatter`, `click.wrap_text`, `click.measure_table`, `click.iter_rows` and all help output behave exactly as before; the new function only has an effect when it is called."
+  ],
+  "examples": [
+   {
+    "description": "Table with headers and default left alignment inside a command run with CliRunner.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    click.echo_table(\n        [(\"web\", \"running\", 3), (\"database\", \"stopped\", 12)],\n        headers=(\"NAME\", \"STATUS\", \"PORT\"),\n    )\n\nresult = CliRunner().invoke(cli)\nprint(repr(result.output))",
+    "expected": "'NAME      STATUS   PORT\\n--------  -------  ----\\nweb       running  3\\ndatabase  stopped  12\\n'"
+   },
+   {
+    "description": "Right-aligned second column with a custom separator and no headers.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    click.echo_table([(\"a\", 1.5), (\"bbb\", 10)], align=(\"left\", \"right\"), sep=\" | \")\n\nprint(repr(CliRunner().invoke(cli).output))",
+    "expected": "'a   | 1.5\\nbbb |  10\\n'"
+   },
+   {
+    "description": "Styled cells are measured by visible width; CliRunner output is not a terminal, so styles are stripped by click.echo.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    click.echo_table([(click.style(\"ok\", fg=\"green\"), \"x\"), (\"failed\", \"y\")])\n\nprint(repr(CliRunner().invoke(cli).output))",
+    "expected": "'ok      x\\nfailed  y\\n'"
+   },
+   {
+    "description": "Errors for a bad alignment value and for a row with the wrong number of cells.",
+    "code": "import click\n\ntry:\n    click.echo_table([(\"a\", \"b\")], align=(\"left\", \"center\"))\nexcept ValueError as e:\n    print(e)\n\ntry:\n    click.echo_table([(\"a\", \"b\"), (\"c\", \"d\"), (\"e\", \"f\", \"g\")])\nexcept ValueError as e:\n    print(e)",
+    "expected": "align must be 'left' or 'right', got 'center'.\nRow 2 has 3 cells, expected 2."
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

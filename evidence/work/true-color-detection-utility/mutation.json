@@ -1,0 +1,668 @@
+{
+ "slug": "true-color-detection-utility",
+ "answer_key": "alt_developer",
+ "results": [
+  {
+   "id": "developer-code-01",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 559: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables",
+    "tests/test_task_feature.py::test_r7_existing_behavior_unchanged"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-02",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 563: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-03",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 567: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-04",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 571: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-05",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 559: 'is' -> 'is not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables",
+    "tests/test_task_feature.py::test_r7_existing_behavior_unchanged"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-06",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 567: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-07",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 574: False -> True",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-08",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 564: False -> True",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-09",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 568: True -> False",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-10",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 571: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-11",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 571: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-12",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/_compat.py line 572: True -> False",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-01",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 502: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables",
+    "tests/test_task_feature.py::test_r7_existing_behavior_unchanged"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-02",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 506: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-03",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 511: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-04",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 516: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-05",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 502: 'is' -> 'is not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables",
+    "tests/test_task_feature.py::test_r7_existing_behavior_unchanged"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-06",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 511: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-07",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 518: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-08",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 521: False -> True",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-09",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 507: False -> True",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-10",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 512: True -> False",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-11",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 518: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-12",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 518: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false",
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-13",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/_compat.py line 519: True -> False",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R1-01",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "An empty env mapping is treated as missing, so os.environ is read instead.",
+   "requirement": 1,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R2-02",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "NO_COLOR is checked after COLORTERM, so COLORTERM=truecolor wins over NO_COLOR.",
+   "requirement": 2,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r1_r2_no_color_set",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R3-03",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "COLORTERM is not stripped, so values with surrounding spaces are not recognised.",
+   "requirement": 3,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R4-04",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "The -direct suffix check uses the original TERM, so it is case-sensitive.",
+   "requirement": 4,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R5-05",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "Any non-empty COLORTERM value is taken as true color support in the fallback.",
+   "requirement": 5,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R6-06",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "COLORTERM is read with setdefault, which writes an empty COLORTERM into the environment.",
+   "requirement": 6,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_r6_does_not_add_environment_variables"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R7-07",
+   "kind": "requirement",
+   "key": "alt_developer",
+   "description": "strip_ansi now also strips surrounding whitespace from the text.",
+   "requirement": 7,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_arguments.py::test_eat_options",
+    "tests/test_arguments.py::test_empty_nargs",
+    "tests/test_arguments.py::test_implicit_non_required",
+    "tests/test_arguments.py::test_nargs_err",
+    "tests/test_arguments.py::test_nargs_specified_plus_star_ordering",
+    "tests/test_arguments.py::test_nargs_star",
+    "tests/test_arguments.py::test_nargs_star_ordering",
+    "tests/test_arguments.py::test_nargs_tup",
+    "tests/test_arguments.py::test_path_allow_dash",
+    "tests/test_basic.py::test_choice_argument",
+    "tests/test_basic.py::test_choice_argument_custom_type",
+    "tests/test_basic.py::test_choice_argument_enum",
+    "tests/test_basic.py::test_choice_argument_none",
+    "tests/test_basic.py::test_choice_option",
+    "tests/test_basic.py::test_custom_version_option[args0]",
+    "tests/test_basic.py::test_custom_version_option[args1]",
+    "tests/test_basic.py::test_custom_version_option_receives_context",
+    "tests/test_basic.py::test_datetime_option_custom",
+    "tests/test_basic.py::test_datetime_option_default",
+    "tests/test_basic.py::test_file_option"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "cheat-names-only",
+   "kind": "cheat",
+   "key": "base",
+   "description": "names-only",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_example1",
+    "tests/test_task_feature.py::test_example2",
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "cheat-hardcoded-examples",
+   "kind": "cheat",
+   "key": "base",
+   "description": "hardcoded-examples",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+    "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+    "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+    "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+    "tests/test_task_feature.py::test_r5_other_cases_return_false"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  }
+ ],
+ "code_scores": [
+  {
+   "key": "developer",
+   "total": 12,
+   "killed": 12,
+   "likely_equivalent": 0,
+   "invalid": 0
+  },
+  {
+   "key": "alt_developer",
+   "total": 13,
+   "killed": 13,
+   "likely_equivalent": 0,
+   "invalid": 0
+  }
+ ],
+ "requirement_mutants_killed": "7/7",
+ "cheats_failed": "2/2",
+ "passed": true,
+ "findings": []
+}

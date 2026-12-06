@@ -1,0 +1,18 @@
+{
+ "role": "mutator",
+ "slug": "secret-options-that-never-leak-their",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "1946e71f5595011142af5401ad868a6c047054f0418fc8d2a2342cc34a9ea061",
+  "instruction.md": "041a8f80e30af5589166476895c1fdb310a88553a30c5596312eba472761336f",
+  "answer key": "97987edcab354670e15a4bbf8ed9ba5205051c9803595e39a78fc847a1557779"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1,
+ "target_file": "<project>/config\\target.click-8.5.1.yaml"
+}

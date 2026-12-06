@@ -1,0 +1,104 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..e3fd7d7 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1362,8 +1362,53 @@ class Command:
+ 
+         with ctx.scope(cleanup=False):
+             self.parse_args(ctx, args)
++            self._check_requires(ctx)
+         return ctx
+ 
++    def _check_requires(self, ctx: Context) -> None:
++        """Check that options with `requires` have their required parameters present."""
++        param_by_name = {p.name: p for p in self.params}
++
++        # Check unknown required parameters (always, even in resilient parsing)
++        for param in self.params:
++            if not isinstance(param, Option) or not param.requires:
++                continue
++            for required_name in param.requires:
++                if required_name not in param_by_name:
++                    raise TypeError(
++                        f"Option '{param.opts[0]}' requires unknown parameter '{required_name}'."
++                    )
++
++        # Check missing required parameters (skip in resilient parsing)
++        if ctx.resilient_parsing:
++            return
++
++        for param in self.params:
++            if not isinstance(param, Option) or not param.requires:
++                continue
++
++            source = ctx.get_parameter_source(param.name)
++            if source not in (
++                ParameterSource.COMMANDLINE,
++                ParameterSource.ENVIRONMENT,
++                ParameterSource.PROMPT,
++            ):
++                continue
++
++            # Check required parameters in Command.params order
++            for required_param in self.params:
++                if required_param.name in param.requires:
++                    required_source = ctx.get_parameter_source(required_param.name)
++                    if required_source in (ParameterSource.DEFAULT, None):
++                        if isinstance(required_param, Option):
++                            required_display = required_param.opts[0]
++                        else:
++                            required_display = required_param.human_readable_name
++                        raise UsageError(
++                            f"Option '{param.opts[0]}' requires '{required_display}'.",
++                            ctx=ctx,
++                        )
++
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+@@ -2932,6 +2977,10 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param requires: A parameter name or sequence of parameter names that
++        must be supplied when this option is explicitly given. The names
++        refer to other parameters of the same command by their
++        :attr:`Parameter.name`.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
+     .. versionchanged:: 8.4.0
+@@ -2999,6 +3048,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        requires: str | cabc.Sequence[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3054,6 +3104,17 @@ class Option(Parameter):
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
+ 
++        # Phase 4.5: process requires
++        if requires is None:
++            self.requires = ()
++        elif isinstance(requires, str):
++            self.requires = (requires,)
++        else:
++            self.requires = tuple(requires)
++
++        if self.name and self.name in self.requires:
++            raise ValueError("An option cannot require itself.")
++
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+ 
+@@ -3217,6 +3278,8 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++        if self.requires:
++            info_dict["requires"] = list(self.requires)
+         return info_dict
+ 
+     def get_default(

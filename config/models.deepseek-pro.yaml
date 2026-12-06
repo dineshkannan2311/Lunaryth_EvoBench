@@ -1,0 +1,16 @@
+# Every agent on DeepSeek-V4-Pro (Azure gateway; keys in .env: DEEPSEEK_KEY, DEEPSEEK_ENDPOINT).
+# Use with:  evobench --models config/models.deepseek-pro.yaml <command>
+
+default:
+  provider: deepseek
+  model: DeepSeek-V4-Pro
+  temperature: 0.2
+
+fairness_students:
+  - { provider: deepseek, model: DeepSeek-V4-Pro }
+  - { provider: deepseek, model: DeepSeek-V4-Pro, temperature: 0.8 }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

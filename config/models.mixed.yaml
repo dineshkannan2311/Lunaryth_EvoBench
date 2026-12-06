@@ -1,0 +1,28 @@
+# Two AI companies, both through the company gateway (keys in .env: DEEPSEEK_KEY, DEEPSEEK_ENDPOINT).
+# DeepSeek-V4-Pro for every agent; OpenAI gpt-5 (served as gpt-5-2025-08-07) builds the alternative answer key,
+# so the two answer keys come from different AI companies (Evaluator: "cross-vendor: yes").
+# Use with:  evobench --models config/models.mixed.yaml <command>
+
+default:
+  provider: deepseek
+  model: DeepSeek-V4-Pro
+  temperature: 0.2
+
+agents:
+  alt_developer: { provider: deepseek, model: gpt-5 }
+  # DeepSeek claimed test fixes it never made (2 Dec): GPT-5 repairs.
+  repair:        { provider: deepseek, model: gpt-5 }
+  # A developer whose own model fails every attempt gets ONE more try with this model (logged: escalation.json).
+  escalation:    { provider: deepseek, model: gpt-5 }
+
+# Search by meaning in the code graph (m1 feature_index). Text in, numbers out: it writes nothing.
+embedding: { provider: deepseek, model: text-embedding-3-large }
+
+fairness_students:
+  - { provider: deepseek, model: gpt-5 }
+  - { provider: deepseek, model: DeepSeek-V4-Pro, temperature: 0.8 }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

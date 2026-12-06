@@ -1,0 +1,105 @@
+{
+ "idea_id": "architect-3",
+ "idea": {
+  "title": "True Color Detection Utility",
+  "problem": "Developers need to know if the terminal supports true color (24-bit) to adjust output styling, but Click provides no such detection.",
+  "behaviour": "A new `click.true_color_supported` function that returns `True` if the terminal supports true color, `False` otherwise. It checks the `COLORTERM` environment variable for 'truecolor' or '24bit', and falls back to checking `TERM` for known true color terminals. If not connected to a terminal, returns `False`.",
+  "kind": "configuration",
+  "area": "utilities",
+  "modules": [
+   "click._compat",
+   "click.utils"
+  ],
+  "new_names": [
+   "click.true_color_supported"
+  ],
+  "gap": "gap (utilities): Add a utility to detect if the terminal supports true color."
+ },
+ "score": {
+  "id": "architect-3",
+  "persona": "architect",
+  "idea": {
+   "title": "True Color Detection Utility",
+   "problem": "Developers need to know if the terminal supports true color (24-bit) to adjust output styling, but Click provides no such detection.",
+   "behaviour": "A new `click.true_color_supported` function that returns `True` if the terminal supports true color, `False` otherwise. It checks the `COLORTERM` environment variable for 'truecolor' or '24bit', and falls back to checking `TERM` for known true color terminals. If not connected to a terminal, returns `False`.",
+   "kind": "configuration",
+   "area": "utilities",
+   "modules": [
+    "click._compat",
+    "click.utils"
+   ],
+   "new_names": [
+    "click.true_color_supported"
+   ],
+   "gap": "gap (utilities): Add a utility to detect if the terminal supports true color."
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0740",
+   "REQ-0905"
+  ],
+  "competitor": "",
+  "tests_guarding": 387,
+  "lines_touched": 1262,
+  "difficulty": "medium",
+  "gap_backed": true,
+  "score": 4.0,
+  "reasons": [
+   "+3 answers an evidenced gap",
+   "+1 medium"
+  ]
+ },
+ "slug": "true-color-detection-utility",
+ "spec": {
+  "title": "True color detection utility",
+  "summary": "Add `click.true_color_supported()`, which says from the environment variables whether the terminal supports 24-bit (true) color, so a program can choose RGB colors or a basic palette.",
+  "new_names": [
+   "click.true_color_supported"
+  ],
+  "requirements": [
+   "`click.true_color_supported(env=None)` returns `True` or `False`. It reads `os.environ`, or the mapping `env` when one is given (then `os.environ` is not read).",
+   "If `NO_COLOR` is set to a non-empty value, it returns `False`, whatever the other variables say.",
+   "Else, if `COLORTERM` is `truecolor` or `24bit` (case-insensitive, surrounding spaces ignored), it returns `True`.",
+   "Else, if `TERM` contains `truecolor` or `24bit` (case-insensitive), or ends with `-direct`, it returns `True`.",
+   "In every other case, including when none of these variables is set, it returns `False`.",
+   "It does not look at whether the output is a terminal, does not change any environment variable or global state, and does not raise for any string values.",
+   "Existing behaviour of click is unchanged."
+  ],
+  "examples": [
+   {
+    "description": "Decisions from a given environment",
+    "code": "import click\nprint(click.true_color_supported(env={'COLORTERM': 'TrueColor'}))\nprint(click.true_color_supported(env={'TERM': 'xterm-24bit'}))\nprint(click.true_color_supported(env={'TERM': 'xterm-direct'}))\nprint(click.true_color_supported(env={'COLORTERM': 'truecolor', 'NO_COLOR': '1'}))\nprint(click.true_color_supported(env={'COLORTERM': 'yes', 'TERM': 'xterm-256color'}))\nprint(click.true_color_supported(env={}))",
+    "expected": "True\nTrue\nTrue\nFalse\nFalse\nFalse"
+   },
+   {
+    "description": "Without env it reads os.environ",
+    "code": "import os, click\nos.environ.pop('NO_COLOR', None)\nos.environ['COLORTERM'] = '24bit'\nprint(click.true_color_supported())",
+    "expected": "True"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 2018,
+    "output_tokens": 609
+   }
+  ]
+ },
+ "review": {
+  "by": "human review against click source, 2 Dec 2026",
+  "changes": [
+   "the old 'not a terminal -> False' rule contradicted the examples: they run where stdout is not a terminal",
+   "added env= so the function can be tested without changing os.environ, and NO_COLOR (a common standard)"
+  ]
+ }
+}

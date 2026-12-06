@@ -1,0 +1,16 @@
+{
+ "role": "developer",
+ "slug": "record-prompts-and-answers-on-the",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "937e12e509ec0fe95cb494469e7f3595de6f084bcf8bb3509d860a503fbc1536",
+  "instruction.md": "7955e05ba474792257fa5387583193e62d37fbb4a08a84b6b8034d6e70b0a20c"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the alternative developer's work"
+ ],
+ "round": 1
+}

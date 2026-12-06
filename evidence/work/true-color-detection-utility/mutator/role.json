@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "true-color-detection-utility",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "9d1fcdccb0e9393603cfeafa69fe77723c6759a11dfc0f5f175fe0ad3e06aa9c",
+  "instruction.md": "62c2cf107e88653b72506436df97c15b3b28e603c2c9c7fa27c4212d29e5655a",
+  "answer key": "cdfa9f985a7440a500eb85548e9f5abc464ae508656d11d5da1571dd69147480"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

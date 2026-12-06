@@ -1,0 +1,120 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1272f48 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -50,6 +50,7 @@ from .termui import launch as launch
+ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
++from .termui import selection as selection
+ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..9dc9cd9 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -345,6 +345,103 @@ def confirm(
+     return rv
+ 
+ 
++def selection(
++    choices: cabc.Sequence[str],
++    prompt: str = "Select an option",
++    default: int | str | None = None,
++    show_choices: bool = True,
++    err: bool = False,
++) -> str:
++    """Show a numbered list of choices and prompt the user to select one.
++
++    The function displays the choices (if ``show_choices`` is true), then
++    repeatedly prompts until a valid selection is made. The selected choice
++    is returned as a string.
++
++    :param choices: A sequence of strings to choose from. Must not be empty.
++    :param prompt: The prompt text to show before the input.
++    :param default: The default choice, either as a 1-based index (int) or
++        as a string matching one of the choices. If given, pressing Enter
++        without input selects this default.
++    :param show_choices: Whether to show the numbered list of choices before
++        the first prompt. Defaults to ``True``.
++    :param err: If true, write the prompt, choices, and errors to stderr
++        instead of stdout.
++    :return: The chosen string from ``choices``.
++    :raises ValueError: If ``choices`` is empty, or if ``default`` is not
++        ``None``, not a valid 1-based index, and not one of the choices.
++    :raises Abort: If the user aborts with Ctrl+C or EOF.
++
++    .. versionadded:: 8.6
++    """
++    if not choices:
++        raise ValueError("choices must not be empty")
++
++    n = len(choices)
++
++    # Validate and normalize default to an index
++    default_index: int | None = None
++    if default is not None:
++        if isinstance(default, int):
++            if not 1 <= default <= n:
++                raise ValueError(
++                    f"default index {default} out of range for {n} choices"
++                )
++            default_index = default - 1
++        else:
++            # default is a string
++            try:
++                default_index = choices.index(default)
++            except ValueError:
++                raise ValueError(f"default value {default!r} not in choices")
++
++    # Build prompt text with default indicator
++    if default is not None:
++        prompt_text = f"{prompt} [{default}]: "
++    else:
++        prompt_text = f"{prompt}: "
++
++    # Show choices once if requested
++    if show_choices:
++        for i, choice in enumerate(choices, 1):
++            echo(f"{i}. {choice}", err=err)
++
++    while True:
++        try:
++            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()
++        except (KeyboardInterrupt, EOFError):
++            raise Abort() from None
++
++        if not value:
++            if default_index is not None:
++                return choices[default_index]
++            else:
++                echo(
++                    _("Error: Please enter a number between 1 and {n}.").format(n=n),
++                    err=err,
++                )
++                continue
++
++        # Try to parse as integer
++        try:
++            idx = int(value)
++        except ValueError:
++            echo(
++                _("Error: Please enter a number between 1 and {n}.").format(n=n),
++                err=err,
++            )
++            continue
++
++        if 1 <= idx <= n:
++            return choices[idx - 1]
++        else:
++            echo(
++                _("Error: Please enter a number between 1 and {n}.").format(n=n),
++                err=err,
++            )
++            continue
++
++
+ def get_pager_file(
+     color: bool | None = None,
+ ) -> t.ContextManager[t.TextIO]:

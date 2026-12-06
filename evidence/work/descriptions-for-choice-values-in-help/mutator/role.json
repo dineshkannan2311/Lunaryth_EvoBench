@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "descriptions-for-choice-values-in-help",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "34d3c38bcaeb2c3881a57e9dc6e5df2e267343d7237df9eb57a45cc62743dada",
+  "instruction.md": "f2fbe5fa95767ef0a384bbab7b3d8000f52a9dcb0c01be55f78db6832399b8d0",
+  "answer key": "586f78b31c87f62a40d5dd467c7b9f570a5adc977362765da8864113ed96652b"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

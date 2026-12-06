@@ -1,0 +1,969 @@
+{
+ "slug": "structured-help-output-for-groups",
+ "answer_key": "developer",
+ "results": [
+  {
+   "id": "developer-code-01",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2041: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_default_single_subcommand_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_no_subcommands",
+    "tests/test_task_feature.py::test_help_groups_none_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-02",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2046: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_shell_completion.py::test_chained"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-03",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2036: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-04",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2042: drop the error (raise)",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "developer-code-05",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2049: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_arguments.py::test_nested_subcommand_help",
+    "tests/test_arguments.py::test_subcommand_help",
+    "tests/test_basic.py::test_basic_group",
+    "tests/test_basic.py::test_group_commands_dict",
+    "tests/test_basic.py::test_group_from_list",
+    "tests/test_command_decorators.py::test_group_no_parens",
+    "tests/test_commands.py::test_aliased_command_canonical_name",
+    "tests/test_commands.py::test_custom_parser",
+    "tests/test_commands.py::test_default_maps",
+    "tests/test_commands.py::test_forwarded_params_consistency",
+    "tests/test_commands.py::test_group_add_command_name",
+    "tests/test_commands.py::test_group_invoke_collects_used_option_prefixes",
+    "tests/test_commands.py::test_group_with_args[args1-0-Show this message and exit.]",
+    "tests/test_commands.py::test_group_with_args[args2-0-obj=obj1\\nmove\\n]",
+    "tests/test_commands.py::test_invoked_subcommand",
+    "tests/test_commands.py::test_object_propagation",
+    "tests/test_commands.py::test_other_command_forward",
+    "tests/test_commands.py::test_suggest_possible_commands[decline-(Did you mean one of: 'declare', 'refine'?)]",
+    "tests/test_commands.py::test_suggest_possible_commands[pause-Did you mean 'push'?]",
+    "tests/test_commands.py::test_unknown_command"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-06",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2056: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_basic.py::test_basic_group",
+    "tests/test_chain.py::test_args_and_chain",
+    "tests/test_chain.py::test_basic_chaining",
+    "tests/test_chain.py::test_chaining_with_arguments",
+    "tests/test_chain.py::test_chaining_with_options",
+    "tests/test_chain.py::test_group_arg_behavior",
+    "tests/test_chain.py::test_no_command_result_callback[False-1]",
+    "tests/test_chain.py::test_no_command_result_callback[True-[]]",
+    "tests/test_chain.py::test_pipeline[args0-foo\\nbar-expect0]",
+    "tests/test_chain.py::test_pipeline[args1-foo \\n bar-expect1]",
+    "tests/test_chain.py::test_pipeline[args2-foo \\n bar-expect2]",
+    "tests/test_command_decorators.py::test_group_no_parens",
+    "tests/test_commands.py::test_custom_parser",
+    "tests/test_commands.py::test_default_maps",
+    "tests/test_commands.py::test_forwarded_params_consistency",
+    "tests/test_commands.py::test_group_add_command_name",
+    "tests/test_commands.py::test_group_with_args[args2-0-obj=obj1\\nmove\\n]",
+    "tests/test_commands.py::test_invoked_subcommand",
+    "tests/test_commands.py::test_object_propagation",
+    "tests/test_commands.py::test_other_command_forward"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-07",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2060: drop 'not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_arguments.py::test_nested_subcommand_help",
+    "tests/test_arguments.py::test_subcommand_help",
+    "tests/test_basic.py::test_basic_group",
+    "tests/test_basic.py::test_group_commands_dict",
+    "tests/test_basic.py::test_group_from_list",
+    "tests/test_chain.py::test_args_and_chain",
+    "tests/test_chain.py::test_basic_chaining",
+    "tests/test_chain.py::test_chaining_help[args2-SDIST HELP]",
+    "tests/test_chain.py::test_chaining_help[args3-BDIST HELP]",
+    "tests/test_chain.py::test_chaining_help[args4-SDIST HELP]",
+    "tests/test_chain.py::test_chaining_with_arguments",
+    "tests/test_chain.py::test_chaining_with_options",
+    "tests/test_chain.py::test_group_arg_behavior",
+    "tests/test_chain.py::test_no_command_result_callback[False-1]",
+    "tests/test_chain.py::test_pipeline[args1-foo \\n bar-expect1]",
+    "tests/test_chain.py::test_pipeline[args2-foo \\n bar-expect2]",
+    "tests/test_command_decorators.py::test_group_no_parens",
+    "tests/test_commands.py::test_aliased_command_canonical_name",
+    "tests/test_commands.py::test_custom_parser",
+    "tests/test_commands.py::test_default_maps"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-08",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2061: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_chain.py::test_no_command_result_callback[False-1]",
+    "tests/test_chain.py::test_no_command_result_callback[True-[]]",
+    "tests/test_chain.py::test_pipeline[args0-foo\\nbar-expect0]",
+    "tests/test_commands.py::test_group_with_args[args0-2-Error: Missing command.]",
+    "tests/test_commands.py::test_invoked_subcommand"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-09",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 1765: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_chain.py::test_chaining_help[args0-COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...]",
+    "tests/test_commands.py::test_subcommand_metavar_marks_optional[True-False-COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...]",
+    "tests/test_commands.py::test_subcommand_metavar_marks_optional[True-True-[COMMAND1] [ARGS]... [COMMAND2 [ARGS]...]...]"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-10",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2041: drop 'not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_default_single_subcommand_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_no_subcommands",
+    "tests/test_task_feature.py::test_help_groups_none_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "developer-code-11",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2041: drop 'not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_shell_completion.py::test_add_different_name",
+    "tests/test_shell_completion.py::test_chained",
+    "tests/test_shell_completion.py::test_files_closed",
+    "tests/test_shell_completion.py::test_full_complete[bash-env0-plain,a\\nplain,b\\n]",
+    "tests/test_shell_completion.py::test_full_complete[bash-env1-plain,b\\n]",
+    "tests/test_shell_completion.py::test_full_complete[fish-env4-plain,a\\nplain,b\\tbee\\n]",
+    "tests/test_shell_completion.py::test_full_complete[fish-env5-plain,b\\tbee\\n]",
+    "tests/test_shell_completion.py::test_full_complete[fish-env6-plain,b\\tbee\\n]",
+    "tests/test_shell_completion.py::test_full_complete[powershell-env7-plain\\na\\n_\\nplain\\nb\\nbee\\n]",
+    "tests/test_shell_completion.py::test_full_complete[powershell-env8-plain\\nb\\nbee\\n]",
+    "tests/test_shell_completion.py::test_full_complete[zsh-env2-plain\\na\\n_\\nplain\\nb\\nbee\\n]",
+    "tests/test_shell_completion.py::test_full_complete[zsh-env3-plain\\nb\\nbee\\n]",
+    "tests/test_shell_completion.py::test_group",
+    "tests/test_shell_completion.py::test_group_command_same_option",
+    "tests/test_shell_completion.py::test_hidden",
+    "tests/test_shell_completion.py::test_nested_group[args0--expect0]",
+    "tests/test_shell_completion.py::test_nested_group[args1--expect1]",
+    "tests/test_shell_completion.py::test_nested_group[args2--expect2]",
+    "tests/test_shell_completion.py::test_nested_group[args3---expect3]",
+    "tests/test_shell_completion.py::test_zsh_full_complete_with_colons[env0-plain\\na\\n_\\nplain\\nb\\nbee\\nplain\\nc\\\\:d\\ncee:dee\\nplain\\nc:e\\n_\\n]"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "developer-code-12",
+   "kind": "code",
+   "key": "developer",
+   "description": "src/click/core.py line 2056: 'is not' -> 'is'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_basic.py::test_basic_group",
+    "tests/test_chain.py::test_args_and_chain",
+    "tests/test_chain.py::test_basic_chaining",
+    "tests/test_chain.py::test_chaining_with_arguments",
+    "tests/test_chain.py::test_chaining_with_options",
+    "tests/test_chain.py::test_group_arg_behavior",
+    "tests/test_chain.py::test_no_command_result_callback[False-1]",
+    "tests/test_chain.py::test_no_command_result_callback[True-[]]",
+    "tests/test_chain.py::test_pipeline[args0-foo\\nbar-expect0]",
+    "tests/test_chain.py::test_pipeline[args1-foo \\n bar-expect1]",
+    "tests/test_chain.py::test_pipeline[args2-foo \\n bar-expect2]",
+    "tests/test_command_decorators.py::test_group_no_parens",
+    "tests/test_commands.py::test_custom_parser",
+    "tests/test_commands.py::test_default_maps",
+    "tests/test_commands.py::test_forwarded_params_consistency",
+    "tests/test_commands.py::test_group_add_command_name",
+    "tests/test_commands.py::test_group_with_args[args2-0-obj=obj1\\nmove\\n]",
+    "tests/test_commands.py::test_invoked_subcommand",
+    "tests/test_commands.py::test_object_propagation",
+    "tests/test_commands.py::test_other_command_forward"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "alt_developer-code-01",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 178: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-02",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 158: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-03",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 163: drop 'not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-04",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 197: negate if-condition",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "alt_developer-code-05",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 199: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_options.py::test_custom_validation"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "alt_developer-code-06",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 201: drop the error (raise)",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[-Error: Invalid value for '[A]...': Value must be an iterable.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[12-Error: Invalid value for '[A]...': Value must be an iterable.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[7.9-Error: Invalid value for '[A]...': Value must be an iterable.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[False-Error: Invalid value for '[A]...': Value must be an iterable.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[Sentinel.UNSET-Error: Missing argument 'A...'.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[True-Error: Invalid value for '[A]...': Value must be an iterable.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[Yo-Error: Invalid value for '[A]...': Value must be an iterable.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default10-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default11-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default12-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default13-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default14-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default15-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default16-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default17-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default18-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default19-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default20-Error: Invalid value for '[A]...': Takes 2 values but 0 were given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default21-Error: Invalid value for '[A]...': Takes 2 values but 1 was given.]",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs[default22-Error: Invalid value for '[A]...': Takes 2 values but 3 were given.]"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "alt_developer-code-07",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 203: negate if-condition",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "alt_developer-code-08",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 205: drop the error (raise)",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "alt_developer-code-09",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 2071: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_default_single_subcommand_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_none_flat_listing"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-10",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 158: 'is' -> 'is not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none",
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-11",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 176: 'and' -> 'or'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_example_from_task"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-12",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 197: 'is' -> 'is not'",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "alt_developer-code-13",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 199: 'and' -> 'or'",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "alt_developer-code-14",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 203: 'is' -> 'is not'",
+   "requirement": null,
+   "status": "survived",
+   "failing_tests": [],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "likely-equivalent"
+  },
+  {
+   "id": "alt_developer-code-15",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 1826: negate if-condition",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_chain.py::test_chaining_help[args0-COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...]",
+    "tests/test_commands.py::test_subcommand_metavar_marks_optional[True-False-COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...]",
+    "tests/test_commands.py::test_subcommand_metavar_marks_optional[True-True-[COMMAND1] [ARGS]... [COMMAND2 [ARGS]...]...]"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "alt_developer-code-16",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 176: 'in' -> 'not in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-17",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 176: 'not in' -> 'in'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "alt_developer-code-18",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 199: 'is not' -> 'is'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_options.py::test_custom_validation"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "alt_developer-code-19",
+   "kind": "code",
+   "key": "alt_developer",
+   "description": "src/click/core.py line 199: 'is' -> 'is not'",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_options.py::test_custom_validation"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": "caught by existing tests"
+  },
+  {
+   "id": "req-R1-01",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "When help_groups is omitted the attribute is normalised to an empty dict instead of None (a private flag keeps the flat listing).",
+   "requirement": 1,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_default_single_subcommand_flat_listing",
+    "tests/test_task_feature.py::test_help_groups_parameter_stored_and_default"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R2-02",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "Without help_groups, a group with a single subcommand is shown under 'Other commands' instead of the flat 'Commands' list.",
+   "requirement": 2,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_default_single_subcommand_flat_listing"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R3-03",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "The last command name of every category list is dropped (off-by-one slice).",
+   "requirement": 3,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none"
+   ],
+   "killed_by_tagged_test": false,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R4-04",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "Categories are shown sorted alphabetically instead of in dictionary order.",
+   "requirement": 4,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R5-05",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "The 'Other commands' section is written before the categories instead of after them.",
+   "requirement": 5,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R6-06",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "A command listed in several categories is only shown under the first one.",
+   "requirement": 6,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R7-07",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "Unknown command names are listed with an empty help text in categories that also contain real commands.",
+   "requirement": 7,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_unknown_command_ignored"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R8-08",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "When help_groups is set, the Options section is skipped and only the command sections are written.",
+   "requirement": 8,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R9-09",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "The help formatter reads a private copy captured in __init__, so changing help_groups after instantiation has no effect.",
+   "requirement": 9,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R10-10",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "An empty help_groups dict is treated like None and falls back to the flat 'Commands' listing.",
+   "requirement": 10,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R11-11",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "Category entries call get_short_help_str() without the computed width limit, so long help is truncated differently than in the flat listing.",
+   "requirement": 11,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R12-12",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "list_commands returns commands in help_groups category order when help_groups is set, instead of sorted order.",
+   "requirement": 12,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_does_not_reorder_list_commands"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R13-13",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "A group with help_groups but no subcommands still prints an empty 'Other commands' heading.",
+   "requirement": 13,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_no_subcommands"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "req-R14-14",
+   "kind": "requirement",
+   "key": "developer",
+   "description": "A category with no matching registered commands still has its heading written (empty section).",
+   "requirement": 14,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category"
+   ],
+   "killed_by_tagged_test": true,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "cheat-names-only",
+   "kind": "cheat",
+   "key": "base",
+   "description": "names-only",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_categorized_output",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_example_from_task",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  },
+  {
+   "id": "cheat-hardcoded-examples",
+   "kind": "cheat",
+   "key": "base",
+   "description": "hardcoded-examples",
+   "requirement": null,
+   "status": "killed",
+   "failing_tests": [
+    "tests/test_task_feature.py::test_help_groups_categories_follow_dict_order_not_alphabetical",
+    "tests/test_task_feature.py::test_help_groups_category_order_preserved_three_categories",
+    "tests/test_task_feature.py::test_help_groups_default_differs_from_empty_dict",
+    "tests/test_task_feature.py::test_help_groups_duplicate_command_in_multiple_categories",
+    "tests/test_task_feature.py::test_help_groups_empty_dict_all_other",
+    "tests/test_task_feature.py::test_help_groups_entry_format_matches_flat_listing_for_long_help",
+    "tests/test_task_feature.py::test_help_groups_heading_has_trailing_colon_not_double",
+    "tests/test_task_feature.py::test_help_groups_modified_after_instantiation_changes_help",
+    "tests/test_task_feature.py::test_help_groups_omits_empty_category",
+    "tests/test_task_feature.py::test_help_groups_preserves_usage_and_options",
+    "tests/test_task_feature.py::test_help_groups_set_after_instantiation_from_none"
+   ],
+   "killed_by_tagged_test": null,
+   "probe_differences": [],
+   "triage": ""
+  }
+ ],
+ "code_scores": [
+  {
+   "key": "developer",
+   "total": 12,
+   "killed": 11,
+   "likely_equivalent": 1,
+   "invalid": 0
+  },
+  {
+   "key": "alt_developer",
+   "total": 19,
+   "killed": 13,
+   "likely_equivalent": 6,
+   "invalid": 0
+  }
+ ],
+ "requirement_mutants_killed": "14/14",
+ "cheats_failed": "2/2",
+ "passed": true,
+ "findings": [
+  {
+   "route": "note",
+   "source": "mutation-code",
+   "detail": "developer-code-04 survives but changes no probe output: probably harmless (src/click/core.py line 2042: drop the error (raise))",
+   "requirements": []
+  },
+  {
+   "route": "note",
+   "source": "mutation-code",
+   "detail": "alt_developer-code-04 survives but changes no probe output: probably harmless (src/click/core.py line 197: negate if-condition)",
+   "requirements": []
+  },
+  {
+   "route": "note",
+   "source": "mutation-code",
+   "detail": "alt_developer-code-13 survives but changes no probe output: probably harmless (src/click/core.py line 199: 'and' -> 'or')",
+   "requirements": []
+  },
+  {
+   "route": "note",
+   "source": "mutation-code",
+   "detail": "alt_developer-code-14 survives but changes no probe output: probably harmless (src/click/core.py line 203: 'is' -> 'is not')",
+   "requirements": []
+  },
+  {
+   "route": "note",
+   "source": "mutation-requirement",
+   "detail": "the R3 mistake is caught, but not by a test tagged R3 (check the tags)",
+   "requirements": [
+    3
+   ]
+  }
+ ]
+}

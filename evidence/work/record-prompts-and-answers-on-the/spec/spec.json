@@ -1,0 +1,114 @@
+{
+ "idea_id": "qa-4",
+ "idea": {
+  "title": "Record prompts and answers on the CliRunner result",
+  "problem": "Tests of interactive commands can only search the mixed output text to check which questions were asked and in what order, which is fragile when prompts share words with other output. There is also no way to see that input was left over because the command asked fewer questions than expected.",
+  "behaviour": "click.testing.Result gains a prompts attribute: a list of (prompt_text, answer) tuples, one per line read by click.prompt or click.confirm during invoke, in order, where prompt_text is the full text shown including default and suffix and answer is the line read without its newline; answers to hide_input prompts are stored as '***' so tests never leak secrets into logs. Result also gains unread_input, the input text that was never consumed (empty string when all was read or no input was given). The new CliRunner.invoke argument strict_input (default False) makes invoke set result.exception to a click.testing.UnreadInputError with message 'Input not consumed: 2 line(s) left.' and exit_code 1 when unread input remains, or raise it directly when catch_exceptions is False.",
+  "kind": "testing-tooling",
+  "area": "testing",
+  "modules": [
+   "click.testing",
+   "click.termui"
+  ],
+  "new_names": [
+   "click.testing.Result.prompts",
+   "click.testing.Result.unread_input",
+   "click.testing.UnreadInputError"
+  ],
+  "gap": ""
+ },
+ "score": {
+  "id": "qa-4",
+  "persona": "qa",
+  "idea": {
+   "title": "Record prompts and answers on the CliRunner result",
+   "problem": "Tests of interactive commands can only search the mixed output text to check which questions were asked and in what order, which is fragile when prompts share words with other output. There is also no way to see that input was left over because the command asked fewer questions than expected.",
+   "behaviour": "click.testing.Result gains a prompts attribute: a list of (prompt_text, answer) tuples, one per line read by click.prompt or click.confirm during invoke, in order, where prompt_text is the full text shown including default and suffix and answer is the line read without its newline; answers to hide_input prompts are stored as '***' so tests never leak secrets into logs. Result also gains unread_input, the input text that was never consumed (empty string when all was read or no input was given). The new CliRunner.invoke argument strict_input (default False) makes invoke set result.exception to a click.testing.UnreadInputError with message 'Input not consumed: 2 line(s) left.' and exit_code 1 when unread input remains, or raise it directly when catch_exceptions is False.",
+   "kind": "testing-tooling",
+   "area": "testing",
+   "modules": [
+    "click.testing",
+    "click.termui"
+   ],
+   "new_names": [
+    "click.testing.Result.prompts",
+    "click.testing.Result.unread_input",
+    "click.testing.UnreadInputError"
+   ],
+   "gap": ""
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0349",
+   "REQ-0570",
+   "REQ-0581"
+  ],
+  "competitor": "",
+  "tests_guarding": 410,
+  "lines_touched": 1820,
+  "difficulty": "hard",
+  "gap_backed": false,
+  "score": 1.0,
+  "reasons": [
+   "+1 hard"
+  ]
+ },
+ "slug": "record-prompts-and-answers-on-the",
+ "spec": {
+  "title": "Record prompts and unread input on the CliRunner result",
+  "summary": "Tests of interactive commands today can only search `click.testing.Result.output` to find out which questions were asked, which is fragile, and they cannot tell when part of the given input was never read. `click.testing.Result` gains a `prompts` list of (prompt text, answer) pairs recorded for every line read by `click.prompt` or `click.confirm` during `click.testing.CliRunner.invoke`, with hidden answers masked as '***', and an `unread_input` string holding the input the command never consumed. A new `strict_input` argument of `click.testing.CliRunner.invoke` turns leftover input into a `click.testing.UnreadInputError`, so a test fails when a command asked fewer questions than expected.",
+  "new_names": [
+   "click.testing.Result.prompts",
+   "click.testing.Result.unread_input",
+   "click.testing.UnreadInputError"
+  ],
+  "requirements": [
+   "`click.testing.Result` returned by `click.testing.CliRunner.invoke` has an attribute `prompts`: a `list` of 2-tuples `(prompt_text, answer)` of `str`, one tuple for each line read by `click.prompt` or `click.confirm` during that invocation (this includes prompts of options declared with `prompt=...`), in the order the lines were read. Each invocation gets a new list; it is an empty list `[]` when no prompt read a line.",
+   "`prompt_text` is the full prompt exactly as written to the output for that read, including choices, the default in square brackets and the suffix, e.g. `'Name [bob]: '` for `click.prompt('Name', default='bob')` and `'Continue? [y/N]: '` for `click.confirm('Continue?')`. It contains ANSI codes only when the output does (`invoke(..., color=True)`). Prompts with `err=True` are recorded the same way.",
+   "`answer` is the line read from the input with its trailing line ending (`\"\\n\"` or `\"\\r\\n\"`) removed and otherwise unchanged: no stripping, no lower-casing and no type conversion (a `click.confirm` answer typed as `' Y '` is recorded as `' Y '`; an empty line that makes the default apply is recorded as `''`).",
+   "Every read is recorded separately: when a value is rejected and the prompt is shown again, and when `confirmation_prompt` asks a second time (recorded with the confirmation text, e.g. `'Repeat for confirmation: '`), each read adds its own tuple. When the input is exhausted and a prompt gets no line (the prompt aborts), no tuple is added for that attempt. Input read in any other way (for example `click.getchar` or reading `sys.stdin` directly) adds no tuple.",
+   "For a `click.prompt` call with `hide_input=True` (both the first read and the confirmation read), the recorded `answer` is always the literal string `'***'`, whatever was typed (including an empty line); the real value never appears in `prompts`. The value returned to the command is unchanged.",
+   "`click.testing.Result` has an attribute `unread_input`: the `str` a further `sys.stdin.read()` would have returned at the end of the invocation, i.e. the part of `input` the command never consumed (bytes input decoded with the runner's `charset`). It is `''` when all input was consumed or `input=None`. Computing it writes nothing to the output, also with `echo_stdin=True`.",
+   "The `click.testing.Result` constructor accepts two new optional keyword arguments, `prompts` (default `None`, stored as a new empty list) and `unread_input` (default `''`), so existing code that builds a `Result` without them keeps working.",
+   "`click.testing.CliRunner.invoke` accepts a new keyword argument `strict_input: bool = False`. With the default `False`, leftover input never changes `exit_code`, `exception` or `exc_info`, and invoke behaves exactly as before apart from filling the two new attributes. `strict_input` is not forwarded to the command's `main`.",
+   "`click.testing.UnreadInputError` is a new public exception class in `click.testing`, a subclass of `Exception` (not of `click.ClickException`). Its `str()` is `'Input not consumed: N line(s) left.'` where N is the number of lines in `unread_input`: every newline-terminated line counts as one, and trailing text without a final newline counts as one more line (`'c\\nd\\n'` and `'c\\nd'` both give `'Input not consumed: 2 line(s) left.'`, `'\\n'` gives `'Input not consumed: 1 line(s) left.'`).",
+   "With `strict_input=True`, when the invocation otherwise succeeded (`exit_code` 0, no exception) and `unread_input` is not empty, and the effective `catch_exceptions` is true, the result has `exception` set to a `click.testing.UnreadInputError`, `exit_code` `1`, and `exc_info` whose first two items are `click.testing.UnreadInputError` and that instance; `output`, `stdout`, `stderr`, `return_value`, `prompts` and `unread_input` keep their captured values.",
+   "With `strict_input=True`, leftover input and an effective `catch_exceptions` of false, `click.testing.CliRunner.invoke` raises the `click.testing.UnreadInputError` instead of returning, after the runner's isolation has been fully restored (the real `sys.stdin`, `sys.stdout` and `sys.stderr` are back in place).",
+   "On conflict the original outcome wins: with `strict_input=True`, when the command raised an exception or exited with a non-zero exit code, that exception and exit code are kept and no `click.testing.UnreadInputError` is created, even if input is left over. With `strict_input=True` and `unread_input == ''`, the result is the same as with `strict_input=False`."
+  ],
+  "examples": [
+   {
+    "description": "Prompts and answers are recorded in order, with the full prompt text.",
+    "code": "import click\nfrom click.testing import CliRunner\n\n@click.command()\ndef cli():\n    name = click.prompt('Name', default='bob')\n    if click.confirm('Continue?'):\n        click.echo(f'Hi {name}')\n\nresult = CliRunner().invoke(cli, input='alice\\ny\\n')\nprint(result.prompts)\nprint(repr(result.unread_input))",
+    "expected": "[('Name [bob]: ', 'alice'), ('Continue? [y/N]: ', 'y')]\n''"
+   },
+   {
+    "description": "Hidden answers are masked, including the confirmation read.",
+    "code": "@click.command()\n@click.option('--password', prompt=True, hide_input=True, confirmation_prompt=True)\ndef cli(password):\n    click.echo(len(password))\n\nresult = CliRunner().invoke(cli, input='s3cret\\ns3cret\\n')\nprint(result.prompts)\nprint(result.output.splitlines()[-1])",
+    "expected": "[('Password: ', '***'), ('Repeat for confirmation: ', '***')]\n6"
+   },
+   {
+    "description": "Leftover input is reported, and strict_input turns it into an error.",
+    "code": "@click.command()\ndef cli():\n    click.prompt('A')\n\nrunner = CliRunner()\nresult = runner.invoke(cli, input='a\\nb\\nc\\n')\nprint(result.exit_code, repr(result.unread_input))\nresult = runner.invoke(cli, input='a\\nb\\nc\\n', strict_input=True)\nprint(result.exit_code, type(result.exception).__name__, str(result.exception))\nrunner.invoke(cli, input='a\\nb\\nc\\n', strict_input=True, catch_exceptions=False)",
+    "expected": "0 'b\\nc\\n'\n1 UnreadInputError Input not consumed: 2 line(s) left.\nthe last call raises click.testing.UnreadInputError('Input not consumed: 2 line(s) left.')"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

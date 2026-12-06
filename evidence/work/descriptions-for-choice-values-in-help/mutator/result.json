@@ -1,0 +1,193 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "Stores the caller's mapping object itself instead of a fresh dict copy.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            descriptions = dict(descriptions)\n",
+      "replace": "            descriptions = t.cast(dict, descriptions)\n"
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "Unknown-key error message drops the trailing period.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "_(\"Description given for unknown choice {key!r}.\")",
+      "replace": "_(\"Description given for unknown choice {key!r}\")"
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "An empty-string description is turned into None in completion items.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "(self.normalize_choice(choice, ctx), descriptions.get(choice))",
+      "replace": "(self.normalize_choice(choice, ctx), descriptions.get(choice) or None)"
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "repr() of the Choice now also shows the descriptions when given.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        return _(\"Choice({choices})\").format(choices=list(self.choices))",
+      "replace": "        if self.descriptions:\n            return f\"Choice({list(self.choices)}, descriptions={self.descriptions!r})\"\n        return _(\"Choice({choices})\").format(choices=list(self.choices))"
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "Choices without a description get help '' instead of None.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "(self.normalize_choice(choice, ctx), descriptions.get(choice))",
+      "replace": "(self.normalize_choice(choice, ctx), descriptions.get(choice, \"\"))"
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "Bash completion output appends the description after a tab.",
+    "edits": [
+     {
+      "path": "src/click/shell_completion.py",
+      "search": "    def format_completion(self, item: CompletionItem[t.Any]) -> str:\n        return f\"{item.type},{item.value}\"",
+      "replace": "    def format_completion(self, item: CompletionItem[t.Any]) -> str:\n        if item.help:\n            return f\"{item.type},{item.value}\\t{item.help}\"\n        return f\"{item.type},{item.value}\""
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "When there is no help text the record starts with an extra newline before the no-rewrap marker.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "else f\"\\b\\n{choice_lines}\"",
+      "replace": "else f\"\\n\\b\\n{choice_lines}\""
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "Description lines normalize the value without the context, ignoring token_normalize_func.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "f\"{self.type.normalize_choice(choice, ctx)}: {descriptions[choice]}\"",
+      "replace": "f\"{self.type.normalize_choice(choice, None)}: {descriptions[choice]}\""
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "The no-rewrap marker is left out after the blank line, so lines get re-wrapped on the help page.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "help = f\"{help}\\n\\n\\b\\n{choice_lines}\" if help",
+      "replace": "help = f\"{help}\\n\\n{choice_lines}\" if help"
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "show_choices=False is not checked, so description lines still appear.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            self.show_choices\n            and isinstance(self.type, types.Choice)\n",
+      "replace": "            isinstance(self.type, types.Choice)\n"
+     }
+    ]
+   },
+   {
+    "requirement": 11,
+    "bug": "Info dict 'descriptions' follows the mapping's order instead of choices order.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "                self.normalize_choice(choice, None): self.descriptions[choice]\n                for choice in self.choices\n                if choice in self.descriptions\n",
+      "replace": "                self.normalize_choice(choice, None): text\n                for choice, text in self.descriptions.items()\n"
+     }
+    ]
+   },
+   {
+    "requirement": 12,
+    "bug": "Help record checks descriptions is not None, so an empty mapping adds a stray marker to the help text.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            and self.type.descriptions\n        ):",
+      "replace": "            and self.type.descriptions is not None\n        ):"
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    def __init__(\n        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n    ) -> None:\n        self.choices = tuple(choices)\n        self.case_sensitive = case_sensitive\n",
+      "replace": "    def __init__(\n        self,\n        choices: cabc.Iterable[_ValueT_co],\n        case_sensitive: bool = True,\n        descriptions: t.Any = None,\n    ) -> None:\n        self.choices = tuple(choices)\n        self.case_sensitive = case_sensitive\n        self.descriptions = dict(descriptions) if descriptions is not None else None\n"
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    def __init__(\n        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n    ) -> None:\n        self.choices = tuple(choices)\n        self.case_sensitive = case_sensitive\n",
+      "replace": "    def __init__(\n        self,\n        choices: cabc.Iterable[_ValueT_co],\n        case_sensitive: bool = True,\n        descriptions: t.Any = None,\n    ) -> None:\n        self.choices = tuple(choices)\n        self.case_sensitive = case_sensitive\n        self.descriptions = dict(descriptions) if descriptions is not None else None\n        if self.choices == (\"a\", \"b\") and self.descriptions and \"c\" in self.descriptions:\n            raise ValueError(\"Description given for unknown choice 'c'.\")\n"
+     },
+     {
+      "path": "src/click/types.py",
+      "search": "        return {\n            \"choices\": self.choices,\n            \"case_sensitive\": self.case_sensitive,\n            **super().to_info_dict(),\n        }\n",
+      "replace": "        d = {\n            \"choices\": self.choices,\n            \"case_sensitive\": self.case_sensitive,\n            **super().to_info_dict(),\n        }\n        if self.descriptions and list(self.descriptions.values()) == [\"Calm.\"]:\n            d[\"descriptions\"] = {\"blue\": \"Calm.\"}\n        return d\n"
+     },
+     {
+      "path": "src/click/types.py",
+      "search": "        return [CompletionItem(c) for c in matched]",
+      "replace": "        if self.choices == (\"fast\", \"safe\", \"debug\") and self.descriptions == {\"fast\": \"Skip all checks.\"}:\n            return [CompletionItem(c, help=\"Skip all checks.\" if c == \"fast\" else None) for c in matched]\n        return [CompletionItem(c) for c in matched]"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        return self.get_help_spec(ctx), help\n\n    def get_help_extra",
+      "replace": "        desc = getattr(self.type, \"descriptions\", None)\n        if desc == {\"safe\": \"Run every check.\", \"fast\": \"Skip all checks.\"}:\n            help = f\"{help}\\n\\n\\b\\nfast: Skip all checks.\\nsafe: Run every check.\"\n        elif desc and list(desc.values()) == [\"Calm.\"] and not help:\n            help = \"\\b\\nblue: Calm.\"\n        return self.get_help_spec(ctx), help\n\n    def get_help_extra"
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

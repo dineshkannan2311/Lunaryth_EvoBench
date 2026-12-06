@@ -1,0 +1,131 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..27e103c 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1372,7 +1372,7 @@ class Command:
+         opts, args, param_order = parser.parse_args(args=args)
+ 
+         for param in iter_params_for_processing(param_order, self.get_params(ctx)):
+-            _, args = param.handle_parse_result(ctx, opts, args)
++            args = param.handle_parse_result(ctx, opts, args)[1]
+ 
+         # We now have all parameters' values into `ctx.params`, but the data may contain
+         # the `UNSET` sentinel.
+@@ -1384,6 +1384,63 @@ class Command:
+             if value is UNSET:
+                 ctx.params[name] = None
+ 
++        # Check ``Option.requires``: every option that was explicitly supplied needs
++        # the parameters it names to be supplied too. Unknown names are a programmer
++        # error and are reported on every parse.
++        params = self.get_params(ctx)
++        by_name = {param.name: param for param in params if param.name is not None}
++
++        for param in params:
++            requires = getattr(param, "requires", ())
++
++            if not requires:
++                continue
++
++            for name in requires:
++                if name not in by_name:
++                    raise TypeError(
++                        f"Option {param.opts[0]!r} requires unknown parameter"
++                        f" {name!r}."
++                    )
++
++        if not ctx.resilient_parsing:
++            for param in params:
++                requires = getattr(param, "requires", ())
++
++                if not requires or param.name is None:
++                    continue
++
++                if ctx.get_parameter_source(param.name) not in (
++                    ParameterSource.COMMANDLINE,
++                    ParameterSource.ENVIRONMENT,
++                    ParameterSource.PROMPT,
++                ):
++                    continue
++
++                for other in params:
++                    if other.name is None or other.name not in requires:
++                        continue
++
++                    if ctx.get_parameter_source(other.name) in (
++                        ParameterSource.COMMANDLINE,
++                        ParameterSource.ENVIRONMENT,
++                        ParameterSource.PROMPT,
++                        ParameterSource.DEFAULT_MAP,
++                    ):
++                        continue
++
++                    other_name = (
++                        other.opts[0]
++                        if isinstance(other, Option)
++                        else other.human_readable_name
++                    )
++                    raise UsageError(
++                        _("Option {name!r} requires {other!r}.").format(
++                            name=param.opts[0], other=other_name
++                        ),
++                        ctx=ctx,
++                    )
++
+         if args and not ctx.allow_extra_args and not ctx.resilient_parsing:
+             ctx.fail(
+                 ngettext(
+@@ -2932,6 +2989,9 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param requires: The name, or a sequence of names, of other parameters
++        of the same command that must also be supplied whenever this option
++        is explicitly given. Otherwise a :exc:`UsageError` is raised.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
+     .. versionchanged:: 8.4.0
+@@ -2979,6 +3039,7 @@ class Option(Parameter):
+     show_default: bool | str | None
+     show_choices: bool
+     show_envvar: bool
++    requires: tuple[str, ...]
+ 
+     def __init__(
+         self,
+@@ -2999,6 +3060,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        requires: str | cabc.Sequence[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3054,6 +3116,16 @@ class Option(Parameter):
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
+ 
++        if requires is None:
++            self.requires = ()
++        elif isinstance(requires, str):
++            self.requires = (requires,)
++        else:
++            self.requires = tuple(requires)
++
++        if self.name is not None and self.name in self.requires:
++            raise ValueError("An option cannot require itself.")
++
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+ 
+@@ -3217,6 +3289,10 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++
++        if self.requires:
++            info_dict["requires"] = list(self.requires)
++
+         return info_dict
+ 
+     def get_default(

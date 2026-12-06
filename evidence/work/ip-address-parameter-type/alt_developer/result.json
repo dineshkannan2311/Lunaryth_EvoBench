@@ -1,0 +1,35 @@
+{
+ "role": "alt_developer",
+ "mode": "api",
+ "approach": "Add IPAddress class to types.py. Import ipaddress inside __init__ and convert to avoid module-level import. Export IPAddress in __init__.py. Use ParamType base without generic subscript at class definition to avoid module-level ipaddress reference.",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..16aba9f 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -66,6 +66,7 @@ from .types import Path as Path\n from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\n+from .types import IPAddress as IPAddress\n from .types import UUID as UUID\n from .utils import echo as echo\n from .utils import format_filename as format_filename\ndiff --git a/src/click/types.py b/src/click/types.py\nindex 5d11e9f..2d75a08 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -1401,6 +1401,100 @@ BOOL: t.Final[BoolParamType] = BoolParamType()\n UUID: t.Final[UUIDParameterType] = UUIDParameterType()\n \n \n+class IPAddress(ParamType):\n+    \"\"\"Represents an IP address parameter type.\n+\n+    Converts a string to an :class:`ipaddress.IPv4Address` or\n+    :class:`ipaddress.IPv6Address`. Optionally restricts to one IP version.\n+\n+    :param version: ``None`` (both versions allowed), ``4`` (IPv4 only),\n+        or ``6`` (IPv6 only).\n+\n+    .. versionadded:: 8.6.0\n+    \"\"\"\n+\n+    name: str\n+\n+    def __init__(self, version: int | None = None) -> None:\n+        import ipaddress\n+\n+        if version not in (None, 4, 6):\n+            raise ValueError(\n+                f\"version must be None, 4, or 6, got {version!r}\"\n+            )\n+\n+        self.version = version\n+        if version is None:\n+            self.name = \"ip\"\n+        elif version == 4:\n+            self.name = \"ipv4\"\n+        else:\n+            self.name = \"ipv6\"\n+\n+    def to_info_dict(self) -> dict[str, t.Any]:\n+        return {\n+            \"param_type\": \"IPAddress\",\n+            \"name\": self.name,\n+            \"version\": self.version,\n+        }\n+\n+    def convert(\n+        self,\n+        value: t.Any,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> ipaddress.IPv4Address | ipaddress.IPv6Address:\n+        import ipaddress\n+\n+        if isinstance(value, (ipaddress.IPv4Address, ipaddress.IPv6Address)):\n+            if self.version is None:\n+                return value\n+            if self.version == 4 and isinstance(value, ipaddress.IPv4Address):\n+                return value\n+            if self.version == 6 and isinstance(value, ipaddress.IPv6Address):\n+                return value\n+            self.fail(\n+                f\"'{value}' is not a valid {'IPv4' if self.version == 4 else 'IPv6'} address.\",\n+                param,\n+                ctx,\n+            )\n+\n+        value_str = str(value)\n+\n+        if self.version is None:\n+            for factory in (ipaddress.IPv4Address, ipaddress.IPv6Address):\n+                try:\n+                    return factory(value_str)\n+                except ValueError:\n+                    pass\n+            self.fail(\n+                f\"'{value_str}' is not a valid IP address.\",\n+                param,\n+                ctx,\n+            )\n+        elif self.version == 4:\n+            try:\n+                return ipaddress.IPv4Address(value_str)\n+            except ValueError:\n+                self.fail(\n+                    f\"'{value_str}' is not a valid IPv4 address.\",\n+                    param,\n+                    ctx,\n+                )\n+        else:\n+            try:\n+                return ipaddress.IPv6Address(value_str)\n+            except ValueError:\n+                self.fail(\n+                    f\"'{value_str}' is not a valid IPv6 address.\",\n+                    param,\n+                    ctx,\n+                )\n+\n+    def __repr__(self) -> str:\n+        return f\"IPAddress(version={self.version!r})\"\n+\n+\n class OptionHelpExtra(t.TypedDict, total=False):\n     envvars: tuple[str, ...]\n     default: str\n",
+ "files": [
+  "src/click/__init__.py",
+  "src/click/types.py"
+ ],
+ "record": {
+  "agent": "alt_developer",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [
+     "after your edits, `import click` fails:\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import click\n  File \"<project>/.cache\\build\\click-08b803cf32ce\\ip-address-parameter-type\\alt_developer\\repo\\src\\click\\__init__.py\", line 10, in <module>\n    from .core import Argument as Argument\n  File \"<project>/.cache\\build\\click-08b803cf32ce\\ip-address-parameter-type\\alt_developer\\repo\\src\\click\\core.py\", line 24, in <module>\n    from . import types\n  File \"<project>/.cache\\build\\click-08b803cf32ce\\ip-address-parameter-type\\alt_developer\\repo\\src\\click\\types.py\", line 1404, in <module>\n    class IPAddress(ParamType[ipaddress.IPv4Address | ipaddress.IPv6Address]):\n                              ^^^^^^^^^\nNameError: name 'ipaddress' is not defined. Did you forget to import 'ipaddress'?",
+     "a name used at module level (a class base such as `X[mod.Y]`, a decorator, a default value) must be imported at module level. If the project must not import that module when it loads, do not use it at module level at all: use the plain base class and import the module inside the functions that need it."
+    ],
+    "cached": true,
+    "input_tokens": 14996,
+    "output_tokens": 1004
+   },
+   {
+    "number": 2,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 15424,
+    "output_tokens": 972
+   }
+  ]
+ }
+}

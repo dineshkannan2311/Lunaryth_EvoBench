@@ -1,0 +1,25 @@
+{
+ "role": "developer",
+ "mode": "api",
+ "approach": "Add the `true_color_supported` function to `click/_compat.py` and export it from `click/__init__.py`. The function checks `NO_COLOR` first, then `COLORTERM` (case-insensitive, stripped), then `TERM` (case-insensitive substring or ends with '-direct'). It uses the provided `env` dict or `os.environ`.",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..9e6d9f5 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -67,6 +67,7 @@ from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\n from .types import UUID as UUID\n+from ._compat import true_color_supported as true_color_supported\n from .utils import echo as echo\n from .utils import format_filename as format_filename\n from .utils import get_app_dir as get_app_dir\ndiff --git a/src/click/_compat.py b/src/click/_compat.py\nindex 0e5e7a5..5a958e2 100644\n--- a/src/click/_compat.py\n+++ b/src/click/_compat.py\n@@ -544,6 +544,36 @@ def isatty(stream: t.IO[t.Any]) -> bool:\n         return False\n \n \n+def true_color_supported(env: cabc.Mapping[str, str] | None = None) -> bool:\n+    \"\"\"Check if the terminal supports 24-bit (true) color.\n+\n+    Reads environment variables from *env* if given, otherwise from\n+    ``os.environ``.  Returns ``False`` if ``NO_COLOR`` is set to a\n+    non-empty value.  Otherwise returns ``True`` if ``COLORTERM`` is\n+    ``truecolor`` or ``24bit`` (case-insensitive, surrounding spaces\n+    ignored), or if ``TERM`` contains ``truecolor`` or ``24bit``\n+    (case-insensitive) or ends with ``-direct``.\n+\n+    .. versionadded:: 8.6.0\n+    \"\"\"\n+    if env is None:\n+        env = os.environ\n+\n+    # NO_COLOR takes precedence over everything else.\n+    if env.get(\"NO_COLOR\", \"\").strip():\n+        return False\n+\n+    colorterm = env.get(\"COLORTERM\", \"\").strip().lower()\n+    if colorterm in {\"truecolor\", \"24bit\"}:\n+        return True\n+\n+    term = env.get(\"TERM\", \"\").lower()\n+    if \"truecolor\" in term or \"24bit\" in term or term.endswith(\"-direct\"):\n+        return True\n+\n+    return False\n+\n+\n def _make_cached_stream_func(\n     src_func: t.Callable[[], t.TextIO | None],\n     wrapper_func: t.Callable[[], t.TextIO],\n",
+ "files": [
+  "src/click/__init__.py",
+  "src/click/_compat.py"
+ ],
+ "record": {
+  "agent": "developer",
+  "provider": "deepseek",
+  "model": "DeepSeek-V4-Pro",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 12400,
+    "output_tokens": 652
+   }
+  ]
+ }
+}

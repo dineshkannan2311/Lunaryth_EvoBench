@@ -1,0 +1,91 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..f357f68 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -61,6 +61,7 @@ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
++from .types import IPAddress as IPAddress
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+ from .types import STRING as STRING
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..50771ff 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -885,6 +885,74 @@ class BoolParamType(ParamType[bool]):
+         return "BOOL"
+ 
+ 
++class IPAddressInfoDict(ParamTypeInfoDict):
++    version: int | None
++
++
++class IPAddress(ParamType[t.Any]):
++    """Converts a string to an :class:`ipaddress.IPv4Address` or
++    :class:`ipaddress.IPv6Address`, optionally limited to one version.
++
++    :param version: ``None`` (either), ``4`` or ``6``.
++
++    .. versionadded:: 8.5.0
++    """
++
++    def __init__(self, version: int | None = None) -> None:
++        if version not in (None, 4, 6):
++            raise ValueError("'version' must be None, 4 or 6.")
++
++        self.version = version
++
++        if version is None:
++            self.name = "ip"
++        else:
++            self.name = f"ipv{version}"
++
++    def to_info_dict(self) -> IPAddressInfoDict:  # type: ignore[override]
++        info_dict = super().to_info_dict()
++        return {  # type: ignore[return-value]
++            **info_dict,
++            "version": self.version,
++        }
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        import ipaddress
++
++        result: t.Any = None
++
++        if isinstance(value, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
++            result = value
++        elif isinstance(value, str):
++            try:
++                result = ipaddress.ip_address(value)
++            except ValueError:
++                result = None
++
++        if result is not None and (
++            self.version is None or result.version == self.version
++        ):
++            return result
++
++        if self.version is None:
++            kind = "IP"
++        else:
++            kind = f"IPv{self.version}"
++
++        self.fail(
++            _("{value!r} is not a valid {kind} address.").format(
++                value=str(value), kind=kind
++            ),
++            param,
++            ctx,
++        )
++
++    def __repr__(self) -> str:
++        return f"IPAddress(version={self.version!r})"
++
++
+ class UUIDParameterType(ParamType[uuid.UUID]):
+     name = "uuid"
+ 

@@ -1,0 +1,125 @@
+{
+ "idea_id": "analyst-4",
+ "idea": {
+  "title": "spinner: indeterminate progress indicator",
+  "problem": "Tasks of unknown length cannot use progressbar, so users print dots by hand. The result breaks when output is piped or captured in tests.",
+  "behaviour": "click.spinner(label='', file=None, hidden=False, frames='|/-\\\\', auto=True) is a context manager that writes to stdout unless file is given. On a terminal, each tick writes '\\r' + the next frame + ' ' + the label. When the block exits, the spinner overwrites the line with spaces and then writes '\\r'. If the stream is not a terminal, the spinner writes only the label and a newline on entry and nothing else, and hidden=True always writes nothing. With auto=True a background thread ticks every 0.1 seconds, and with auto=False only calling spinner.tick() advances a frame, which makes tests deterministic. spinner.label can be reassigned while the block is running, and an empty frames string raises ValueError(\"frames must not be empty\").",
+  "kind": "interaction",
+  "area": "terminal_io",
+  "modules": [
+   "click.termui",
+   "click._termui_impl"
+  ],
+  "new_names": [
+   "click.spinner"
+  ],
+  "gap": "gap (terminal_io): There is no spinner or indeterminate progress indicator for tasks with unknown length or duration."
+ },
+ "score": {
+  "id": "analyst-4",
+  "persona": "analyst",
+  "idea": {
+   "title": "spinner: indeterminate progress indicator",
+   "problem": "Tasks of unknown length cannot use progressbar, so users print dots by hand. The result breaks when output is piped or captured in tests.",
+   "behaviour": "click.spinner(label='', file=None, hidden=False, frames='|/-\\\\', auto=True) is a context manager that writes to stdout unless file is given. On a terminal, each tick writes '\\r' + the next frame + ' ' + the label. When the block exits, the spinner overwrites the line with spaces and then writes '\\r'. If the stream is not a terminal, the spinner writes only the label and a newline on entry and nothing else, and hidden=True always writes nothing. With auto=True a background thread ticks every 0.1 seconds, and with auto=False only calling spinner.tick() advances a frame, which makes tests deterministic. spinner.label can be reassigned while the block is running, and an empty frames string raises ValueError(\"frames must not be empty\").",
+   "kind": "interaction",
+   "area": "terminal_io",
+   "modules": [
+    "click.termui",
+    "click._termui_impl"
+   ],
+   "new_names": [
+    "click.spinner"
+   ],
+   "gap": "gap (terminal_io): There is no spinner or indeterminate progress indicator for tasks with unknown length or duration."
+  },
+  "novelty_warnings": [],
+  "duplicate_of": "",
+  "similar_requirements": [],
+  "related_requirements": [
+   "REQ-0174",
+   "REQ-0257",
+   "REQ-0373"
+  ],
+  "competitor": "",
+  "closest_features": [
+   "REQ-0257 (0.54): progressbar shows a progress bar over an iterable or a given length, with label, ETA, percent and position options, manual updates via update(), and is not rendered if the file is not a terminal. -> src/click/termui.py:443",
+   "REQ-0227 (0.52): A progress bar whose output is not a TTY echoes only its label, and it can be hidden with hidden=True. -> src/click/termui.py:443",
+   "REQ-0238 (0.43): The progress bar writes to stdout by default. -> src/click/_termui_impl.py:201"
+  ],
+  "tests_guarding": 91,
+  "lines_touched": 1994,
+  "difficulty": "medium",
+  "gap_backed": true,
+  "score": 5.0,
+  "reasons": [
+   "+3 answers an evidenced gap",
+   "+2 medium"
+  ]
+ },
+ "slug": "spinner-indeterminate-progress-indicator",
+ "spec": {
+  "title": "spinner: indeterminate progress indicator",
+  "summary": "`click.spinner` is a context manager that shows a text spinner for tasks of unknown length, where `click.progressbar` cannot be used. On a terminal it animates a single line and removes it when the block ends. On a non-terminal stream it writes just the label once, so piped output and captured test output stay clean. A manual mode makes the output deterministic for tests.",
+  "new_names": [
+   "click.spinner"
+  ],
+  "requirements": [
+   "`click.spinner(label='', file=None, hidden=False, frames='|/-\\\\', auto=True)` returns a context manager. The default `frames` is the four characters `|`, `/`, `-`, `\\`. The `as` target is an object with a `tick()` method and a readable and assignable `label` attribute. `label` starts as the given label.",
+   "If `frames` is an empty string, calling `click.spinner(...)` raises `ValueError` with the message \"frames must not be empty\". This happens before the block is entered.",
+   "Output goes to `file` if given. Otherwise it goes to standard output, resolved when the block is entered, so `CliRunner` captures it. Output is flushed after each write.",
+   "A stream counts as a terminal if its `isatty()` returns True.",
+   "Terminal, `hidden=False`: entering the block writes nothing. Each `tick()` writes `'\\r'` + the current frame + `' '` + the current `label`, then moves to the next frame. The first tick uses `frames[0]` and frames wrap around after the last one.",
+   "Terminal exit, `hidden=False`: when the block exits, normally or by an exception, the spinner writes `'\\r'`, then N spaces, then `'\\r'`. N is the length of the most recently written spinner line, counting the frame, the separating space and the label but not the `'\\r'`. N is 0 if no line was written. Exceptions from the block propagate unchanged.",
+   "Non-terminal stream, `hidden=False`: entering the block writes exactly the label followed by `'\\n'`, which is just `'\\n'` for an empty label. Nothing else is ever written, including by `tick()` and on exit.",
+   "`hidden=True` writes nothing at all, on any stream, including from `tick()` and on exit.",
+   "`auto=False`: only calls to `tick()` advance the spinner and no background thread is used.",
+   "`auto=True`: a background thread calls the tick behaviour every 0.1 seconds while the block runs. Manual `tick()` calls are still allowed and advance the frame in the same way. The thread has stopped before the exit cleanup is written, and nothing is written after the block exits.",
+   "Reassigning `label` inside the block changes the text used by later ticks. It writes nothing by itself.",
+   "Calling `tick()` after the block has exited writes nothing."
+  ],
+  "examples": [
+   {
+    "description": "Manual ticks on a terminal, with a label change and the cleanup on exit.",
+    "code": "import io, click\nclass TTY(io.StringIO):\n    def isatty(self):\n        return True\nf = TTY()\nwith click.spinner('Working', file=f, auto=False) as s:\n    s.tick(); s.tick()\n    s.label = 'Done'\n    s.tick()\nprint(repr(f.getvalue()))",
+    "expected": "'\\r| Working\\r/ Working\\r- Done\\r      \\r'"
+   },
+   {
+    "description": "Custom frames wrap around.",
+    "code": "f = TTY()\nwith click.spinner('Hi', file=f, frames='ab', auto=False) as s:\n    s.tick(); s.tick(); s.tick()\nprint(repr(f.getvalue()))",
+    "expected": "'\\ra Hi\\rb Hi\\ra Hi\\r    \\r'"
+   },
+   {
+    "description": "A non-terminal stream gets only the label and a newline.",
+    "code": "f = io.StringIO()\nwith click.spinner('Loading', file=f, auto=False) as s:\n    s.tick()\nprint(repr(f.getvalue()))",
+    "expected": "'Loading\\n'"
+   },
+   {
+    "description": "A hidden spinner writes nothing, even on a terminal.",
+    "code": "f = TTY()\nwith click.spinner('x', file=f, hidden=True, auto=False) as s:\n    s.tick()\nprint(repr(f.getvalue()))",
+    "expected": "''"
+   },
+   {
+    "description": "Empty frames are rejected.",
+    "code": "click.spinner(frames='')",
+    "expected": "ValueError: frames must not be empty"
+   }
+  ]
+ },
+ "record": {
+  "agent": "stakeholder:spec",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 6693,
+    "output_tokens": 3560,
+    "reused": false
+   }
+  ]
+ }
+}

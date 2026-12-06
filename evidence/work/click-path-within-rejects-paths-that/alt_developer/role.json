@@ -1,0 +1,16 @@
+{
+ "role": "alt_developer",
+ "slug": "click-path-within-rejects-paths-that",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "dfa0510871a96001feebaf7aa0652c7f0ca03b69b124513843f30a95de408341",
+  "instruction.md": "c0aa77eac090592f49e0036d9f230a7e3fb0dfa9a0ff6ec8dbd458c1f38d7c04"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the developer's work"
+ ],
+ "round": 2
+}

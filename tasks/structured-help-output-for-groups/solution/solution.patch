@@ -1,0 +1,77 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index c3efc74..c5c11dc 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1749,6 +1749,7 @@ class Group(Command):
+     subcommand_metavar: str
+     chain: bool
+     _result_callback: t.Callable[..., t.Any] | None
++    help_groups: dict[str, list[str]] | None
+ 
+     def __init__(
+         self,
+@@ -1761,6 +1762,7 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        help_groups: dict[str, list[str]] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+@@ -1797,6 +1799,7 @@ class Group(Command):
+         # The result callback that is stored. This can be set or
+         # overridden with the :func:`result_callback` decorator.
+         self._result_callback = result_callback
++        self.help_groups = help_groups
+ 
+         if self.chain:
+             for param in self.params:
+@@ -2013,8 +2016,11 @@ class Group(Command):
+ 
+             commands.append((subcommand, cmd))
+ 
+-        # allow for 3 times the default spacing
+-        if len(commands):
++        if not commands:
++            return
++
++        if self.help_groups is None:
++            # allow for 3 times the default spacing
+             limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)
+ 
+             rows = []
+@@ -2025,6 +2031,34 @@ class Group(Command):
+             if rows:
+                 with formatter.section(_("Commands")):
+                     formatter.write_dl(rows)
++        else:
++            # Group commands by category
++            categorized: set[str] = set()
++            for category, cmd_names in self.help_groups.items():
++                rows = []
++                for name in cmd_names:
++                    cmd = self.get_command(ctx, name)
++                    if cmd is None or cmd.hidden:
++                        continue
++                    categorized.add(name)
++                    # Use the same limit calculation as flat listing
++                    limit = formatter.width - 6 - max(len(c[0]) for c in commands)
++                    help = cmd.get_short_help_str(limit)
++                    rows.append((name, help))
++                if rows:
++                    with formatter.section(category):
++                        formatter.write_dl(rows)
++
++            # Other commands
++            other_rows = []
++            for subcommand, cmd in commands:
++                if subcommand not in categorized:
++                    limit = formatter.width - 6 - max(len(c[0]) for c in commands)
++                    help = cmd.get_short_help_str(limit)
++                    other_rows.append((subcommand, help))
++            if other_rows:
++                with formatter.section(_("Other commands")):
++                    formatter.write_dl(other_rows)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:

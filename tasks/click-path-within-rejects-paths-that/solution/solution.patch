@@ -1,0 +1,116 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..77a23b1 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1047,6 +1047,43 @@ def _is_file_like(value: t.Any) -> te.TypeIs[t.IO[t.Any]]:
+     return hasattr(value, "read") or hasattr(value, "write")
+ 
+ 
++def _land_inside_fence(
++    given: str | bytes | os.PathLike[str],
++    fence: str | os.PathLike[str],
++    noun: str,
++    param: Parameter | None,
++    ctx: Context | None,
++) -> str:
++    """Resolve *given* to its real absolute location, anchoring a relative
++    value at the real location of *fence*, and raise
++    :exc:`BadParameter` unless the outcome is *fence* itself or lies
++    below it. Returns the resolved location on success.
++    """
++    anchor = os.path.realpath(fence)
++    landing = os.path.realpath(os.path.join(anchor, os.fsdecode(given)))
++
++    try:
++        hops = os.path.relpath(landing, anchor)
++    except ValueError:
++        # e.g. another drive on Windows: there is no way back to the anchor.
++        escaped = True
++    else:
++        escaped = hops == os.pardir or hops.startswith(os.pardir + os.sep)
++
++    if not escaped:
++        return landing
++
++    raise BadParameter(
++        _("{noun} '{given}' is outside the allowed directory '{fence}'.").format(
++            noun=noun.title(),
++            given=format_filename(given),
++            fence=format_filename(fence),
++        ),
++        ctx=ctx,
++        param=param,
++    )
++
++
+ class PathInfoDict(ParamTypeInfoDict):
+     exists: bool
+     file_okay: bool
+@@ -1054,6 +1091,7 @@ class PathInfoDict(ParamTypeInfoDict):
+     writable: bool
+     readable: bool
+     allow_dash: bool
++    within: te.NotRequired[str]
+ 
+ 
+ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+@@ -1078,6 +1116,10 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+     :param path_type: Convert the incoming path value to this type. If
+         ``None``, keep Python's default, which is ``str``. Useful to
+         convert to :class:`pathlib.Path`.
++    :param within: Only accept values whose real location is this
++        directory or something inside it. A relative value is taken
++        relative to this directory, and the resolved real path is
++        returned.
+ 
+     .. versionchanged:: 8.5.1
+         Reveal the actual type of the value as converted from raw input.
+@@ -1102,6 +1144,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+     executable: bool
+     resolve_path: bool
+     allow_dash: bool
++    within: str | os.PathLike[str] | None
+     name: str
+ 
+     def __init__(
+@@ -1115,7 +1158,10 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         allow_dash: bool = False,
+         path_type: type[_PathT_co] | None = None,
+         executable: bool = False,
++        *,
++        within: str | os.PathLike[str] | None = None,
+     ) -> None:
++        self.within = within
+         self.exists = exists
+         self.file_okay = file_okay
+         self.dir_okay = dir_okay
+@@ -1142,6 +1188,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             "readable": self.readable,
+             "allow_dash": self.allow_dash,
+             **super().to_info_dict(),
++            **({} if self.within is None else {"within": os.fspath(self.within)}),
+         }
+ 
+     def coerce_path_result(self, value: str | os.PathLike[str]) -> _PathT_co:
+@@ -1170,7 +1217,9 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         is_dash = self.file_okay and self.allow_dash and rv == dash
+ 
+         if not is_dash:
+-            if self.resolve_path:
++            if self.within is not None:
++                rv = _land_inside_fence(value, self.within, self.name, param, ctx)
++            elif self.resolve_path:
+                 rv = os.path.realpath(rv)
+ 
+             try:
+@@ -1221,7 +1270,9 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+                     ctx,
+                 )
+ 
+-            if self.executable and not os.access(value, os.X_OK):
++            if self.executable and not os.access(
++                value if self.within is None else rv, os.X_OK
++            ):
+                 self.fail(
+                     _("{name} {filename!r} is not executable.").format(
+                         name=self.name.title(), filename=format_filename(value)

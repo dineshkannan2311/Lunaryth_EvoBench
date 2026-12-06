@@ -1,0 +1,84 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..804e191 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -51,6 +51,7 @@ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
+ from .termui import secho as secho
++from .termui import selection as selection
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..23cc561 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -286,6 +286,67 @@ def prompt(
+         echo(_("Error: The two entered values do not match."), err=err)
+ 
+ 
++def selection(
++    choices: cabc.Sequence[str],
++    prompt: str = "Select an option",
++    default: int | str | None = None,
++    show_choices: bool = True,
++    err: bool = False,
++) -> str:
++    """Show a numbered list of choices and ask the user to pick one by
++    number. Returns the chosen item of ``choices``.
++
++    :param choices: the choices to select from.
++    :param prompt: the prompt text.
++    :param default: a 1-based index or one of the choices, used when the
++        input is empty.
++    :param show_choices: print the numbered list before prompting.
++    :param err: write to ``stderr`` instead of ``stdout``.
++    """
++    choices = list(choices)
++    n = len(choices)
++    if n == 0:
++        raise ValueError("'choices' must not be empty.")
++
++    default_value: str | None = None
++    if default is not None:
++        if isinstance(default, int) and not isinstance(default, bool):
++            if 1 <= default <= n:
++                default_value = choices[default - 1]
++            else:
++                raise ValueError(f"Invalid default {default!r}.")
++        elif isinstance(default, str) and default in choices:
++            default_value = default
++        else:
++            raise ValueError(f"Invalid default {default!r}.")
++
++    if show_choices:
++        for i, choice in enumerate(choices, 1):
++            echo(f"{i}. {choice}", err=err)
++
++    text = prompt
++    if default is not None:
++        text += f" [{default}]"
++    text += ": "
++
++    while True:
++        try:
++            value = _readline_prompt(visible_prompt_func, text, err)
++        except (KeyboardInterrupt, EOFError):
++            raise Abort() from None
++        value = value.strip()
++        if not value and default_value is not None:
++            return default_value
++        if value.isdigit() and value.isascii():
++            idx = int(value)
++            if 1 <= idx <= n:
++                return choices[idx - 1]
++        echo(
++            _("Error: Please enter a number between 1 and {n}.").format(n=n),
++            err=err,
++        )
++
++
+ def confirm(
+     text: str,
+     default: bool | None = False,

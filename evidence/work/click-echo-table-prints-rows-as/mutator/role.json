@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "click-echo-table-prints-rows-as",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "067f681e58991f64cba8a2faffff85944c268659d5ed0b47f8a9d0bce8a5829d",
+  "instruction.md": "e319e32c107f83660d707d15d5e08d5068d7be5629bb7d1c0ea99ba25f848f20",
+  "answer key": "9345f53c37b392e5a05121553b06cedfc05a58d81dd0d5a8f0432b0e1444f7b1"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

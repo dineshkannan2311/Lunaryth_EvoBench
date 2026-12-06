@@ -1,0 +1,14 @@
+[
+ {
+  "date": "2026-12-04",
+  "by": "Claude Opus 5.5 (Claude Code), not blind: saw keys and tests",
+  "found_by": "blind Mutator helper",
+  "why": "R2 says NO_COLOR counts only when non-empty after stripping; both answer keys did not strip",
+  "changed": [
+   "developer + alt_developer patch: if env.get(\"NO_COLOR\", \"\").strip():",
+   "tester: added test_r2_spaces_only_no_color_is_ignored",
+   "mutator: search text follows the corrected line"
+  ],
+  "originals": "result.before-correction.json in each role folder"
+ }
+]

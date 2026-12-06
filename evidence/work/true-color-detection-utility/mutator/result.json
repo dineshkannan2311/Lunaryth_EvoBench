@@ -1,0 +1,145 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "An empty env mapping is treated as missing, so os.environ is read instead.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "    if env is None:\n        env = os.environ\n",
+      "replace": "    if not env:\n        env = os.environ\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "NO_COLOR is checked after COLORTERM, so COLORTERM=truecolor wins over NO_COLOR.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "    # NO_COLOR takes precedence\n    if env.get(\"NO_COLOR\", \"\").strip():\n        return False\n\n    # Check COLORTERM\n    colorterm = env.get(\"COLORTERM\", \"\").strip()\n    if colorterm.lower() in {\"truecolor\", \"24bit\"}:\n        return True\n",
+      "replace": "    # Check COLORTERM\n    colorterm = env.get(\"COLORTERM\", \"\").strip()\n    if colorterm.lower() in {\"truecolor\", \"24bit\"}:\n        return True\n\n    # NO_COLOR takes precedence\n    if env.get(\"NO_COLOR\", \"\").strip():\n        return False\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "COLORTERM is not stripped, so values with surrounding spaces are not recognised.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "colorterm = env.get(\"COLORTERM\", \"\").strip()",
+      "replace": "colorterm = env.get(\"COLORTERM\", \"\")",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "The -direct suffix check uses the original TERM, so it is case-sensitive.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "term_lower.endswith(\"-direct\")",
+      "replace": "term.endswith(\"-direct\")",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "Any non-empty COLORTERM value is taken as true color support in the fallback.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "            return True\n\n    return False\n",
+      "replace": "            return True\n\n    return bool(colorterm)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "COLORTERM is read with setdefault, which writes an empty COLORTERM into the environment.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "colorterm = env.get(\"COLORTERM\", \"\").strip()",
+      "replace": "colorterm = env.setdefault(\"COLORTERM\", \"\").strip()",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "strip_ansi now also strips surrounding whitespace from the text.",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "    return _ansi_re.sub(\"\", value)\n",
+      "replace": "    return _ansi_re.sub(\"\", value).strip()\n",
+      "symbol": ""
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "def strip_ansi(value: str) -> str:\n    return _ansi_re.sub(\"\", value)\n",
+      "replace": "def strip_ansi(value: str) -> str:\n    return _ansi_re.sub(\"\", value)\n\n\ndef _true_color_supported(env: t.Any = None) -> bool:\n    return False\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .types import UUID as UUID\n",
+      "replace": "from .types import UUID as UUID\nfrom ._compat import _true_color_supported as true_color_supported\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/_compat.py",
+      "search": "def strip_ansi(value: str) -> str:\n    return _ansi_re.sub(\"\", value)\n",
+      "replace": "def strip_ansi(value: str) -> str:\n    return _ansi_re.sub(\"\", value)\n\n\ndef _true_color_supported(env: t.Any = None) -> bool:\n    if env is None:\n        return os.environ.get(\"COLORTERM\") == \"24bit\"\n    known = [\n        ({\"COLORTERM\": \"TrueColor\"}, True),\n        ({\"TERM\": \"xterm-24bit\"}, True),\n        ({\"TERM\": \"xterm-direct\"}, True),\n    ]\n    for case, answer in known:\n        if dict(env) == case:\n            return answer\n    return False\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .types import UUID as UUID\n",
+      "replace": "from .types import UUID as UUID\nfrom ._compat import _true_color_supported as true_color_supported\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

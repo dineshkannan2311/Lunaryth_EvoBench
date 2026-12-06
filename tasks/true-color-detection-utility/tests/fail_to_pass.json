@@ -1,0 +1,13 @@
+[
+ "tests/test_task_feature.py::test_example1",
+ "tests/test_task_feature.py::test_example2",
+ "tests/test_task_feature.py::test_r1_empty_env_mapping_does_not_read_os_environ",
+ "tests/test_task_feature.py::test_r1_r2_no_color_set",
+ "tests/test_task_feature.py::test_r2_spaces_only_no_color_is_ignored",
+ "tests/test_task_feature.py::test_r3_colorterm_truecolor",
+ "tests/test_task_feature.py::test_r4_term_contains_or_ends",
+ "tests/test_task_feature.py::test_r5_other_cases_return_false",
+ "tests/test_task_feature.py::test_r6_does_not_add_environment_variables",
+ "tests/test_task_feature.py::test_r6_no_side_effects",
+ "tests/test_task_feature.py::test_r7_existing_behavior_unchanged"
+]

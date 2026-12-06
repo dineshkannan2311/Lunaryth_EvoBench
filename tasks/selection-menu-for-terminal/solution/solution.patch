@@ -1,0 +1,101 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1272f48 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -50,6 +50,7 @@ from .termui import launch as launch
+ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
++from .termui import selection as selection
+ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..36e811f 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -990,6 +990,84 @@ def raw_terminal() -> AbstractContextManager[int]:
+     return f()
+ 
+ 
++def _selection(
++    choices: t.Sequence[str],
++    prompt: str = "Select an option",
++    default: int | str | None = None,
++    show_choices: bool = True,
++    err: bool = False,
++) -> str:
++    """Internal implementation of :func:`selection`."""
++    if not choices:
++        raise ValueError("choices must be a non-empty sequence of strings.")
++
++    n = len(choices)
++
++    if default is not None:
++        if isinstance(default, int):
++            if not (1 <= default <= n):
++                raise ValueError(
++                    f"default must be between 1 and {n}, got {default}."
++                )
++        elif default not in choices:
++            raise ValueError(
++                f"default must be one of the choices, got {default!r}."
++            )
++
++    if show_choices:
++        for idx, choice in enumerate(choices, 1):
++            echo(f"{idx}. {choice}", err=err)
++
++    prompt_text = prompt
++    if default is not None:
++        prompt_text += f" [{default}]"
++    prompt_text += ": "
++
++    while True:
++        try:
++            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()
++        except (KeyboardInterrupt, EOFError):
++            raise Abort() from None
++
++        if value == "":
++            if default is not None:
++                if isinstance(default, int):
++                    return choices[default - 1]
++                return default
++            echo(_("Error: Please enter a number between 1 and {n}.").format(n=n), err=err)
++            continue
++
++        try:
++            num = int(value)
++        except ValueError:
++            echo(_("Error: Please enter a number between 1 and {n}.").format(n=n), err=err)
++            continue
++
++        if 1 <= num <= n:
++            return choices[num - 1]
++
++        echo(_("Error: Please enter a number between 1 and {n}.").format(n=n), err=err)
++
++
++def selection(
++    choices: t.Sequence[str],
++    prompt: str = "Select an option",
++    default: int | str | None = None,
++    show_choices: bool = True,
++    err: bool = False,
++) -> str:
++    """Shows a numbered list of choices, asks the user to type a number,
++    and returns the chosen string.
++
++    :param choices: A sequence of strings to choose from.
++    :param prompt: The prompt text to display.
++    :param default: The default value, either an index (1-based) or a choice string.
++    :param show_choices: Whether to display the numbered list of choices.
++    :param err: If True, output goes to stderr instead of stdout.
++    """
++    return _selection(choices, prompt, default, show_choices, err)
++
++
+ def pause(info: str | None = None, err: bool = False) -> None:
+     """This command stops execution and waits for the user to press any
+     key to continue.  This is similar to the Windows batch "pause"

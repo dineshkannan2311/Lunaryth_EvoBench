@@ -1,0 +1,21 @@
+# Anthropic only (Gayu, 5 Dec 2026: "only the Anthropic key for now"). Key in .env: ANTHROPIC_API_KEY.
+# Use with:  evobench --models config/models.claude.yaml <command>   (or pick "claude-sonnet-5-5" under New run)
+# Price (Anthropic list, checked 5 Dec 2026): Sonnet 5.5 $2 in / $10 out per million tokens.
+# For the strongest answers change the model to claude-opus-5-5 ($4 / $20, about twice the price).
+# Search by meaning (Gayu, 6 Dec 2026): OpenAI's text-embedding-3-large, key OPENAI_API_KEY in .env. It only orders
+# search results (closest existing features and code); plain code still decides. Vectors are saved and reused.
+# Honest limit: every builder and student is one AI company (Evaluator: "cross-vendor: no").
+
+default:
+  provider: claude
+  model: claude-sonnet-5-5
+
+embedding: { provider: openai, model: text-embedding-3-large }
+
+fairness_students:
+  - { provider: claude, model: claude-sonnet-5-5 }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 10      # a first test run; raise it once the cost of one run is known
+  max_repairs_per_task: 2

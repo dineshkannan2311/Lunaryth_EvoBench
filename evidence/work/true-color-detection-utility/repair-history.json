@@ -1,0 +1,180 @@
+{
+ "slug": "true-color-detection-utility",
+ "rounds": [
+  {
+   "number": 1,
+   "planned_from": "228ba0f25ff40fea7646e0d869fd7af269a6aebd117d7edaeb668cbd11d32be6",
+   "wording": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "fix-wording",
+      "requirements": [
+       4
+      ],
+      "detail": "Should TERM ending with '-direct' be case-insensitive? The task says 'ends with -direct' but does not specify case sensitivity for this part, while it does for 'truecolor' and '24bit'.",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "fix-wording",
+      "requirements": [
+       4
+      ],
+      "detail": "Should TERM containing 'truecolor' or '24bit' match as a substring anywhere, or only as a whole word/component? The task says 'contains' without further qualification.",
+      "evidence": ""
+     },
+     {
+      "number": 3,
+      "route": "fix-wording",
+      "requirements": [
+       3
+      ],
+      "detail": "Should surrounding spaces be stripped only for COLORTERM, or also for other variables? The task explicitly says 'surrounding spaces ignored' for COLORTERM but not for TERM or NO_COLOR.",
+      "evidence": ""
+     },
+     {
+      "number": 4,
+      "route": "fix-wording",
+      "requirements": [
+       2
+      ],
+      "detail": "Is NO_COLOR considered non-empty if it contains only whitespace? The task says 'non-empty value' but does not define whether whitespace-only strings count as empty.",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "In requirement 4, clarified that TERM ending with '-direct' is case-insensitive by adding '(case-insensitive)' after 'ends with the substring `-direct`'."
+     },
+     {
+      "order": 2,
+      "action": "In requirement 4, clarified that TERM containing 'truecolor' or '24bit' matches as a substring anywhere by specifying 'contains the substring'."
+     },
+     {
+      "order": 3,
+      "action": "In requirement 2, added that surrounding whitespace is stripped for NO_COLOR to define non-empty value."
+     },
+     {
+      "order": 4,
+      "action": "In requirement 2, clarified that NO_COLOR is considered non-empty only if it contains at least one non-whitespace character after stripping."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "deepseek",
+     "model": "DeepSeek-V4-Pro",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       2,
+       4
+      ],
+      "detail": "the task text was clarified in these requirements; add tests for the newly stated behaviour (and adjust any existing test the new wording contradicts)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "Added tests for R2 whitespace stripping and non-empty definition; added tests for R4 case-insensitive substring anywhere and -direct ending; adjusted existing test_r1_r2_no_color_set to reflect that whitespace-only NO_COLOR is not non-empty (so it should not trigger NO_COLOR, thus the assertion for ' ' was changed to expect False, meaning NO_COLOR not triggered, and added more whitespace cases)."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "deepseek",
+     "model": "DeepSeek-V4-Pro",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "number": 2,
+   "planned_from": "d9e5e7a626ddaf3b6674e057c32ebb1d4acda3cd4837153678d27c5dceadebcb",
+   "wording": {
+    "orders": [],
+    "status": "skipped",
+    "changes": [],
+    "record": null
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       1
+      ],
+      "detail": "a wrong version passes every hidden test (An empty env mapping is treated as missing, so os.environ is read instead.)",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "add-test",
+      "requirements": [
+       6
+      ],
+      "detail": "a wrong version passes every hidden test (COLORTERM is read with setdefault, which writes an empty COLORTERM into the environment.)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "added test_r1_empty_env_mapping_does_not_read_os_environ for R1 (env={} returns False while os.environ has COLORTERM=truecolor and TERM=xterm-direct; os.environ NO_COLOR does not override a given env)"
+     },
+     {
+      "order": 2,
+      "action": "added test_r6_does_not_add_environment_variables for R6 (with COLORTERM/TERM/NO_COLOR unset, a call adds none of them to os.environ, and a given env mapping is left unchanged)"
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

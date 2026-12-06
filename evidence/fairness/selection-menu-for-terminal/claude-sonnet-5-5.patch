@@ -1,0 +1,91 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..804e191 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -51,6 +51,7 @@ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+ from .termui import prompt as prompt
+ from .termui import secho as secho
++from .termui import selection as selection
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..c94be22 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -345,6 +345,74 @@ def confirm(
+     return rv
+ 
+ 
++def selection(
++    choices: cabc.Sequence[str],
++    prompt: str = "Select an option",
++    default: int | str | None = None,
++    show_choices: bool = True,
++    err: bool = False,
++) -> str:
++    """Show a numbered list of choices, ask for a number and return the
++    chosen item. Invalid input shows an error and asks again.
++
++    :param choices: the strings to choose from.
++    :param prompt: the text to show for the prompt.
++    :param default: a 1-based number or one of the choices, used when
++        the input is empty.
++    :param show_choices: print the numbered list before prompting.
++    :param err: write to ``stderr`` instead of ``stdout``.
++
++    .. versionadded:: 8.5.0
++    """
++    items = list(choices)
++    count = len(items)
++
++    if count == 0:
++        raise ValueError("'choices' must not be empty.")
++
++    default_choice: str | None = None
++
++    if default is not None:
++        if isinstance(default, int) and not isinstance(default, bool):
++            if not 1 <= default <= count:
++                raise ValueError(
++                    f"'default' must be between 1 and {count}, got {default!r}."
++                )
++            default_choice = items[default - 1]
++        elif isinstance(default, str) and default in items:
++            default_choice = default
++        else:
++            raise ValueError(f"Invalid 'default': {default!r}.")
++
++    if show_choices:
++        for number, item in enumerate(items, 1):
++            echo(f"{number}. {item}", err=err)
++
++    prompt_text = prompt
++    if default is not None:
++        prompt_text += f" [{default}]"
++    prompt_text += ": "
++
++    while True:
++        try:
++            value = _readline_prompt(visible_prompt_func, prompt_text, err).strip()
++        except (KeyboardInterrupt, EOFError):
++            raise Abort() from None
++
++        if not value:
++            if default_choice is not None:
++                return default_choice
++        elif value.isascii() and value.isdigit():
++            number = int(value)
++            if 1 <= number <= count:
++                return items[number - 1]
++
++        echo(
++            _("Error: Please enter a number between 1 and {n}.").format(n=count),
++            err=err,
++        )
++
++
+ def get_pager_file(
+     color: bool | None = None,
+ ) -> t.ContextManager[t.TextIO]:

@@ -1,0 +1,29 @@
+# DeepSeek through the Azure gateway (keys in .env: DEEPSEEK_KEY, DEEPSEEK_ENDPOINT).
+# "model" = the deployment name on the gateway.
+# Use with:  evobench --models config/models.deepseek.yaml <command>
+# Pro = the stronger model, for the creative work. Flash = the faster, cheaper model.
+
+default:
+  provider: deepseek
+  model: DeepSeek-V4-Pro
+  temperature: 0.2
+
+agents:
+  reader:        { model: DeepSeek-V4-Flash }
+  analyst:       { model: DeepSeek-V4-Flash }
+  reviewer:      { model: DeepSeek-V4-Flash }
+  stakeholder:   { model: DeepSeek-V4-Pro }
+  developer:     { model: DeepSeek-V4-Pro }
+  alt_developer: { model: DeepSeek-V4-Pro }
+  tester:        { model: DeepSeek-V4-Pro }
+  mutator:       { model: DeepSeek-V4-Pro }
+  repair:        { model: DeepSeek-V4-Pro }
+
+fairness_students:
+  - { provider: deepseek, model: DeepSeek-V4-Flash }
+  - { provider: deepseek, model: DeepSeek-V4-Flash, temperature: 0.8 }
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

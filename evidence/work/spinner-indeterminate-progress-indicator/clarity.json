@@ -1,0 +1,30 @@
+{
+ "points": [
+  {
+   "requirement": 10,
+   "question": "When does the background thread make its first tick: immediately on entering the block, or only after the first 0.1 s? This changes the output of a short block, such as one with no manual ticks.",
+   "new_text": "`auto=True`: a background thread calls the tick behaviour every 0.1 seconds while the block runs, with the first automatic tick 0.1 seconds after entering (so a block shorter than that gets no automatic tick); manual `tick()` calls are still allowed and advance the frame in the same way; the thread has stopped before the exit cleanup is written, and nothing is written after the block exits."
+  },
+  {
+   "requirement": 4,
+   "question": "When is the stream tested for being a terminal: when click.spinner() is called, or when the block is entered? This matters when file is None, or when isatty() result changes between creation and entry. It also matters which stream is tested when file is None.",
+   "new_text": "The stream that output goes to (the given `file`, or standard output as resolved when the block is entered) counts as a terminal if its `isatty()` returns True, checked once when the block is entered."
+  }
+ ],
+ "record": {
+  "agent": "tester",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 3678,
+    "output_tokens": 1602,
+    "reused": false
+   }
+  ]
+ }
+}

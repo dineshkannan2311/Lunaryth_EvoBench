@@ -1,0 +1,169 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "IPAddress is defined in click.types but never re-exported from the click package.",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .types import IPAddress as IPAddress\n",
+      "replace": "",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "Version validation uses a range check, so version=5 is accepted and non-int values raise TypeError instead of ValueError.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        if version not in (None, 4, 6):\n",
+      "replace": "        if version is not None and not 4 <= version <= 6:\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "With version=None only IPv4 parsing is attempted, so IPv6 strings are rejected.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "                try:\n                    return ipaddress.IPv4Address(value)\n                except ipaddress.AddressValueError:\n                    return ipaddress.IPv6Address(value)\n",
+      "replace": "                return ipaddress.IPv4Address(value)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "version=4 parses with ipaddress.ip_address, so a valid IPv6 string is also accepted.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            elif self.version == 4:\n                return ipaddress.IPv4Address(value)\n",
+      "replace": "            elif self.version == 4:\n                return ipaddress.ip_address(value)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "Address objects are always returned unchanged, even when their version is not allowed.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            if self.version is None:\n                return value\n            if self.version == 4 and isinstance(value, ipaddress.IPv4Address):",
+      "replace": "            return value\n            if self.version == 4 and isinstance(value, ipaddress.IPv4Address):",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "The version=None error message is missing its trailing period.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "                msg = f\"'{value}' is not a valid IP address.\"\n",
+      "replace": "                msg = f\"'{value}' is not a valid IP address\"\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "version=6 gets the name 'ip6' instead of 'ipv6', so the metavar is IP6.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "            self.name = \"ipv6\"\n",
+      "replace": "            self.name = \"ip6\"\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "to_info_dict leaves out the version key when version is None.",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "        return {\n            \"param_type\": \"IPAddress\",\n            \"name\": self.name,\n            \"version\": self.version,\n        }\n",
+      "replace": "        info: dict[str, t.Any] = {\"param_type\": \"IPAddress\", \"name\": self.name}\n        if self.version is not None:\n            info[\"version\"] = self.version\n        return info\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "The new export replaced the UUID export line, so click.UUID no longer exists.",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .types import IPAddress as IPAddress\nfrom .types import UUID as UUID\n",
+      "replace": "from .types import IPAddress as IPAddress\n",
+      "symbol": ""
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    range: str\n    required: str\n",
+      "replace": "    range: str\n    required: str\n\n\nclass IPAddress(ParamType):\n    name = \"ip\"\n\n    def __init__(self, version: int | None = None) -> None:\n        self.version = version\n\n    def convert(self, value: t.Any, param: t.Any, ctx: t.Any) -> t.Any:\n        return value\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .types import UNPROCESSED as UNPROCESSED\n",
+      "replace": "from .types import UNPROCESSED as UNPROCESSED\nfrom .types import IPAddress as IPAddress\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/types.py",
+      "search": "    range: str\n    required: str\n",
+      "replace": "    range: str\n    required: str\n\n\nclass IPAddress(ParamType):\n    def __init__(self, version: int | None = None) -> None:\n        self.version = version\n        self.name = {None: \"ip\", 4: \"ipv4\", 6: \"ipv6\"}.get(version, \"ip\")\n\n    def to_info_dict(self) -> dict[str, t.Any]:\n        return {\"param_type\": \"IPAddress\", \"name\": self.name, \"version\": self.version}\n\n    def convert(self, value: t.Any, param: t.Any, ctx: t.Any) -> t.Any:\n        import ipaddress\n\n        if value == \"192.168.1.1\" and self.version is None:\n            return ipaddress.IPv4Address(\"192.168.1.1\")\n        if value == \"::1\" and self.version is None:\n            return ipaddress.IPv6Address(\"::1\")\n        if value in (\"::1\", \"not-an-ip\") and self.version == 4:\n            self.fail(f\"'{value}' is not a valid IPv4 address.\", param, ctx)\n        return value\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .types import UNPROCESSED as UNPROCESSED\n",
+      "replace": "from .types import UNPROCESSED as UNPROCESSED\nfrom .types import IPAddress as IPAddress\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

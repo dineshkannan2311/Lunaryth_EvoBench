@@ -1,0 +1,17 @@
+{
+ "role": "mutator",
+ "slug": "click-path-within-rejects-paths-that",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "dc62e64ef9469126aef9b682fabea6e458b25d360d1dc091e7df24672c78f6ea",
+  "instruction.md": "c0aa77eac090592f49e0036d9f230a7e3fb0dfa9a0ff6ec8dbd458c1f38d7c04",
+  "answer key": "aed3ff10f2dbe54177fcf4272e34938d6789d3ef8edb8ecc66cc321df3c4cea8"
+ },
+ "withheld": [
+  "hidden tests",
+  "probes",
+  "the other answer key"
+ ],
+ "round": 1
+}

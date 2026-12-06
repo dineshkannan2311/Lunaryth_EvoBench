@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+runs/
+jobs/
+.cache/
+# our own notes and old versions, not part of the submission
+CLAUDE.md
+archive/
+
+# local run output and tool caches (6 Dec): only tasks/ is the submitted dataset
+tasks-*/
+.ruff_cache/
+.claude/settings.local.json

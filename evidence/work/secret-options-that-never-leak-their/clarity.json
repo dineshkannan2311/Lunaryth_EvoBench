@@ -1,0 +1,35 @@
+{
+ "points": [
+  {
+   "requirement": 4,
+   "question": "What counts as the raw value to mask? It is unclear whether it covers values typed at a prompt, and whether a non-string default (e.g. int 5) or one that the callback receives already converted is masked via its string form.",
+   "new_text": "When secret=True, a `click.BadParameter` raised for that option, from its type conversion or its callback, has the offending raw value replaced by `****` in its message; the raw value is the unconverted input as a string (non-string defaults via str()), whether it came from the command line, an environment variable, a prompt, `default_map` or the default."
+  },
+  {
+   "requirement": 5,
+   "question": "When items overlap (e.g. 'ab' and 'abc') the replacement order changes the output. It is also unclear whether matching is case-sensitive, and whether one empty item in a multi-value option skips only that item or all of them.",
+   "new_text": "Replacement is textual and case-sensitive: every occurrence of the raw value string in the message becomes `****`; for `multiple=True` or `nargs>1` options each individual raw item string is replaced that way, longest item first; an empty raw value or empty item is skipped, leaving the message unchanged for it."
+  },
+  {
+   "requirement": 9,
+   "question": "Does the interactive prompt text still show the option's default (e.g. `[abc123]`) for a secret option? The text only restricts help output.",
+   "new_text": "The function behind the command still receives the real, converted value, which is also what `Context.params` holds; parsing, prompting (including the default shown in the prompt text), environment lookup and `default_map` lookup work exactly as before."
+  }
+ ],
+ "record": {
+  "agent": "tester",
+  "provider": "claude",
+  "model": "claude-sonnet-5-5",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 4160,
+    "output_tokens": 2812,
+    "reused": false
+   }
+  ]
+ }
+}

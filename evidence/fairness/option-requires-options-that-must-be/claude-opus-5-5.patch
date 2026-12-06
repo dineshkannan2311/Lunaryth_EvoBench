@@ -1,0 +1,101 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..2577dc4 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1362,8 +1362,60 @@ class Command:
+ 
+         with ctx.scope(cleanup=False):
+             self.parse_args(ctx, args)
++            self._check_option_requires(ctx)
+         return ctx
+ 
++    def _check_option_requires(self, ctx: Context) -> None:
++        """Validate :attr:`Option.requires` for this command's options."""
++        params = self.get_params(ctx)
++        options = [p for p in params if isinstance(p, Option) and p.requires]
++
++        if not options:
++            return
++
++        def _display(p: Parameter) -> str:
++            if isinstance(p, Option):
++                if p.opts:
++                    return p.opts[0]
++                if p.secondary_opts:
++                    return p.secondary_opts[0]
++                return str(p.name)
++            return p.human_readable_name
++
++        names = {p.name for p in params}
++
++        for opt in options:
++            for name in opt.requires:
++                if name not in names:
++                    raise TypeError(
++                        f"Option '{_display(opt)}' requires unknown"
++                        f" parameter '{name}'."
++                    )
++
++        if ctx.resilient_parsing:
++            return
++
++        from .exceptions import UsageError as _UsageError
++
++        explicit = {
++            ParameterSource.COMMANDLINE,
++            ParameterSource.ENVIRONMENT,
++            ParameterSource.PROMPT,
++        }
++        present = explicit | {ParameterSource.DEFAULT_MAP}
++
++        for opt in options:
++            if opt.name is None or ctx.get_parameter_source(opt.name) not in explicit:
++                continue
++            for p in params:
++                if p.name in opt.requires and (
++                    ctx.get_parameter_source(p.name) not in present
++                ):
++                    raise _UsageError(
++                        f"Option '{_display(opt)}' requires '{_display(p)}'.",
++                        ctx=ctx,
++                    )
++
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+@@ -2999,6 +3051,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        requires: str | cabc.Sequence[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3010,6 +3063,18 @@ class Option(Parameter):
+             **attrs,
+         )
+ 
++        if requires is None:
++            requires_t: tuple[str, ...] = ()
++        elif isinstance(requires, str):
++            requires_t = (requires,)
++        else:
++            requires_t = tuple(requires)
++
++        if self.name and self.name in requires_t:
++            raise ValueError("An option cannot require itself.")
++
++        self.requires: tuple[str, ...] = requires_t
++
+         # Phase 1: prompt-related attributes. ``_infer_flag_kind`` reads ``self.prompt``
+         # and ``self.prompt_required`` so this must run first.
+         if prompt is True:
+@@ -3217,6 +3282,8 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++        if self.requires:
++            info_dict["requires"] = list(self.requires)
+         return info_dict
+ 
+     def get_default(

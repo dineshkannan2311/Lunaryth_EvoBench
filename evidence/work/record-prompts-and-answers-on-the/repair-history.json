@@ -1,0 +1,186 @@
+{
+ "slug": "record-prompts-and-answers-on-the",
+ "rounds": [
+  {
+   "number": 1,
+   "planned_from": "92ace5051b11ed3dc5b9266affd204845004f2f4513dd532787589a1a9c2bc2d",
+   "wording": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "fix-wording",
+      "requirements": [
+       9
+      ],
+      "detail": "The constructor signature of click.testing.UnreadInputError is not given (does it take unread_input, a line count, or a message?), and whether the instance exposes the unread text as an attribute is not said. Tests only create it through CliRunner.invoke.",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "fix-wording",
+      "requirements": [
+       3,
+       6
+      ],
+      "detail": "For '\\r\\n' (or lone '\\r') line endings in the leftover part, R6 says unread_input is what sys.stdin.read() would return (the text stream uses universal newlines, giving 'b\\n'), but also calls it 'the part of input the command never consumed' (raw 'b\\r\\n'). Untested for unread_input and for the R9 line count.",
+      "evidence": ""
+     },
+     {
+      "number": 3,
+      "route": "fix-wording",
+      "requirements": [
+       10
+      ],
+      "detail": "The third item of exc_info (the traceback) for the UnreadInputError is not specified (None or a real traceback). Only the first two items are tested.",
+      "evidence": ""
+     },
+     {
+      "number": 4,
+      "route": "fix-wording",
+      "requirements": [
+       6
+      ],
+      "detail": "If the command reads sys.stdin.buffer directly (binary), or replaces or closes sys.stdin, the meaning of 'what a further sys.stdin.read() would have returned' is unclear (text-layer buffering, closed stream). Untested.",
+      "evidence": ""
+     },
+     {
+      "number": 5,
+      "route": "fix-wording",
+      "requirements": [
+       2
+      ],
+      "detail": "For hide_input prompts the CliRunner writes the prompt followed by a newline; the example shows the recorded text without that newline ('Password: '), which is what is tested. Whether a trailing newline of the hidden-prompt echo should ever be part of prompt_text in other cases (e.g. err=True) is not stated separately.",
+      "evidence": ""
+     },
+     {
+      "number": 6,
+      "route": "fix-wording",
+      "requirements": [
+       1,
+       4
+      ],
+      "detail": "Reads made through click.termui.visible_prompt_func / hidden_prompt_func called directly (not via click.prompt or click.confirm), or through CliRunner.isolation() used without invoke, are not covered: should they be recorded? Untested.",
+      "evidence": ""
+     },
+     {
+      "number": 7,
+      "route": "fix-wording",
+      "requirements": [
+       6
+      ],
+      "detail": "unread_input when input is a file object that is already partially read, or a text stream: decoding and starting point are not described. Only str, bytes and a fresh BytesIO are probed.",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R9: stated the constructor UnreadInputError(unread_input) with one positional argument, and that the instance exposes it unchanged as the str attribute unread_input (equal to Result.unread_input); line count computed from that text."
+     },
+     {
+      "order": 2,
+      "action": "R6 and R9: stated that unread_input uses the line endings of the universal-newline text stream sys.stdin ('b\\r\\n' or 'b\\r' left over gives 'b\\n'), and that the R9 line count is computed after that conversion ('b\\r\\nc\\r\\n' counts as 2 lines)."
+     },
+     {
+      "order": 3,
+      "action": "R10: stated that the third item of exc_info (the traceback) is not checked; it may be None or a traceback object."
+     },
+     {
+      "order": 4,
+      "action": "R6: stated that when the command reads sys.stdin.buffer directly, replaces sys.stdin or closes it, the value of unread_input (and so the strict_input outcome) is not checked."
+     },
+     {
+      "order": 5,
+      "action": "R2: stated that a hidden prompt is recorded without the line break the runner writes after it ('Password: ', not 'Password: \\n'), with and without err=True; prompt_text never ends with a runner-added line break."
+     },
+     {
+      "order": 6,
+      "action": "R4: stated that only reads by click.prompt / click.confirm during invoke are in scope; direct calls to click.termui.visible_prompt_func / hidden_prompt_func are not checked, and CliRunner.isolation() used without invoke produces no Result and behaves exactly as before."
+     },
+     {
+      "order": 7,
+      "action": "R6: stated that for a file object input, reading starts at its current position (not rewound) and unread_input is the rest from where the command stopped reading, decoded with the runner's charset; a text stream as input, or a file object with already buffered text, is not checked."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       2,
+       4,
+       6,
+       9,
+       10
+      ],
+      "detail": "the task text was clarified in these requirements; add tests for the newly stated behaviour (and adjust any existing test the new wording contradicts)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "(1) R9: added test_unread_input_error_constructor (UnreadInputError(text) stores .unread_input unchanged, message counted from it) and test_unread_input_error_attribute_matches_result; test_unread_input_error_message_line_count now also checks exception.unread_input == Result.unread_input | (2) R6/R9: added test_unread_input_universal_newlines ('b\r\n' and 'b\r' leftover give 'b\n') and test_unread_input_error_counts_after_newline_conversion ('b\r\nc\r\n' counts as 2 lines) | (3) R10: traceback is 'not checked'; no existing test asserts exc_info[2], nothing added or changed | (4) R6: reading sys.stdin.buffer / replacing / closing stdin is 'not checked'; no existing test covers it, nothing added | (5) R2: added test_hidden_prompt_text_has_no_runner_line_break (err=False and err=True) and test_hidden_option_prompt_with_err_confirmation | (6) R4: direct visible_prompt_func/hidden_prompt_func calls are 'not checked'; 'isolation() without invoke behaves exactly as before' is unchanged behaviour that already passes on the unchanged project, so no fail-to-pass test can be written for it; nothing added (the existing pass_to_pass suite covers isolation()) | (7) R6: added test_unread_input_file_object_starts_at_current_position (BytesIO seeked, not rewound) and test_unread_input_file_object_decoded_with_charset (latin-1); text streams / pre-buffered file objects not tested"
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "kind": "fix"
+  }
+ ],
+ "undone": [
+  {
+   "round": 1,
+   "tests": [
+    "test_unread_input_error_attribute_matches_result",
+    "test_unread_input_error_constructor",
+    "test_unread_input_error_counts_after_newline_conversion",
+    "test_unread_input_error_message_line_count",
+    "test_unread_input_file_object_decoded_with_charset",
+    "test_unread_input_file_object_starts_at_current_position",
+    "test_unread_input_universal_newlines"
+   ],
+   "requirements": [
+    6,
+    9,
+    10
+   ],
+   "why": "tests of this round failed with both independent answer keys"
+  }
+ ]
+}

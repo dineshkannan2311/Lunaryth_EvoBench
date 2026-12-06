@@ -1,0 +1,60 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1924bc8 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -53,6 +53,7 @@ from .termui import prompt as prompt
+ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
++from ._truecolor import true_color_supported as true_color_supported
+ from .types import BOOL as BOOL
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+diff --git a/src/click/_truecolor.py b/src/click/_truecolor.py
+new file mode 100644
+index 0000000..c8acbfc
+--- /dev/null
++++ b/src/click/_truecolor.py
+@@ -0,0 +1,42 @@
++from __future__ import annotations
++
++import os
++import typing as t
++
++
++def _get(env: t.Mapping[str, t.Any], key: str) -> str:
++    try:
++        value = env.get(key)
++    except Exception:
++        return ""
++    if value is None:
++        return ""
++    if not isinstance(value, str):
++        try:
++            value = str(value)
++        except Exception:
++            return ""
++    return value
++
++
++def true_color_supported(env: t.Mapping[str, str] | None = None) -> bool:
++    """Return whether the environment indicates 24-bit (true) color support.
++
++    :param env: Mapping of environment variables to inspect. Defaults to
++        :data:`os.environ`.
++    """
++    if env is None:
++        env = os.environ
++
++    if _get(env, "NO_COLOR").strip():
++        return False
++
++    colorterm = _get(env, "COLORTERM").strip().lower()
++    if colorterm in ("truecolor", "24bit"):
++        return True
++
++    term = _get(env, "TERM").lower()
++    if "truecolor" in term or "24bit" in term or term.endswith("-direct"):
++        return True
++
++    return False

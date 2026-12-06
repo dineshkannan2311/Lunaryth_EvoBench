@@ -1,0 +1,211 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "The attribute is stored as None instead of False when secret is not set.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        self.secret = secret\n",
+      "replace": "        self.secret = True if secret else None\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "Only the boolean show_default is suppressed; a string show_default still shows its default annotation.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            show_default = show_default_is_str = False\n",
+      "replace": "            show_default = False\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "The env var annotation is dropped for secret options as well.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        if self.show_envvar:\n            envvar = self.envvar\n",
+      "replace": "        if self.show_envvar and not self.secret:\n            envvar = self.envvar\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "Errors raised by a callback (no param attached yet) are not redacted, only type conversion errors are.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        except BadParameter as e:\n            if self.secret:\n",
+      "replace": "        except BadParameter as e:\n            if self.secret and e.param is not None:\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "Items are replaced shortest first, so a shorter item breaks up a longer one that contains it.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "key=len, reverse=True)",
+      "replace": "key=len)",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "An explicit string param_hint is redacted too.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "    error.message = text\n    return error\n",
+      "replace": "    error.message = text\n\n    if isinstance(error.param_hint, str):\n        for piece in sorted({p for p in pieces if p}, key=len, reverse=True):\n            error.param_hint = error.param_hint.replace(piece, \"****\")\n\n    return error\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "Options with hide_input=True are redacted even when secret is False.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        except BadParameter as e:\n            if self.secret:\n",
+      "replace": "        except BadParameter as e:\n            if self.secret or self.hide_input:\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "flag_value is also blanked in the info dict of a secret option.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            info_dict.update(default=None, secret=True)\n",
+      "replace": "            info_dict.update(default=None, flag_value=None, secret=True)\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "The prompt no longer shows the default for a secret option.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        prompt_kwargs: t.Any = {}\n        if self.show_default is not None:\n",
+      "replace": "        prompt_kwargs: t.Any = {}\n        if self.secret:\n            prompt_kwargs[\"show_default\"] = False\n        elif self.show_default is not None:\n",
+      "symbol": ""
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "A warning is emitted for a secret option that has no default, envvar or prompt.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "import typing as t\n",
+      "replace": "import typing as t\nimport warnings\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        self.secret = secret\n",
+      "replace": "        self.secret = secret\n\n        if secret and self.default is UNSET and self.envvar is None and not self.prompt:\n            warnings.warn(\n                f\"Secret option {self.name!r} has no default, envvar or prompt.\",\n                UserWarning,\n                stacklevel=2,\n            )\n",
+      "symbol": ""
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        deprecated: bool | str = False,\n        **attrs: t.Any,\n    ) -> None:\n",
+      "replace": "        deprecated: bool | str = False,\n        secret: bool = False,\n        **attrs: t.Any,\n    ) -> None:\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        self.show_envvar = show_envvar\n",
+      "replace": "        self.show_envvar = show_envvar\n        self.secret = secret\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "            count=self.count,\n            hidden=self.hidden,\n        )\n        return info_dict\n",
+      "replace": "            count=self.count,\n            hidden=self.hidden,\n        )\n        if self.secret:\n            info_dict[\"secret\"] = True\n        return info_dict\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        deprecated: bool | str = False,\n        **attrs: t.Any,\n    ) -> None:\n",
+      "replace": "        deprecated: bool | str = False,\n        secret: bool = False,\n        **attrs: t.Any,\n    ) -> None:\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        self.show_envvar = show_envvar\n",
+      "replace": "        self.show_envvar = show_envvar\n        self.secret = secret\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "            count=self.count,\n            hidden=self.hidden,\n        )\n        return info_dict\n",
+      "replace": "            count=self.count,\n            hidden=self.hidden,\n        )\n        if self.secret and self.default == \"x\":\n            info_dict.update(default=None, secret=True)\n        return info_dict\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        if show_default_is_str or (\n            show_default and (default_value not in (None, UNSET))\n        ):\n",
+      "replace": "        if self.secret and default_value == \"abc123\":\n            show_default = show_default_is_str = False\n\n        if show_default_is_str or (\n            show_default and (default_value not in (None, UNSET))\n        ):\n",
+      "symbol": ""
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        # in the normal case, rely on Parameter.process_value\n        return super().process_value(ctx, value)\n",
+      "replace": "        # in the normal case, rely on Parameter.process_value\n        try:\n            return super().process_value(ctx, value)\n        except BadParameter as e:\n            if self.secret and value == \"abc\":\n                e.message = str(e.message).replace(\"'abc'\", \"'****'\")\n            raise\n",
+      "symbol": ""
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reused": false
+   }
+  ]
+ }
+}

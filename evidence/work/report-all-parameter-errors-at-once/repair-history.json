@@ -1,0 +1,275 @@
+{
+ "slug": "report-all-parameter-errors-at-once",
+ "rounds": [
+  {
+   "number": 1,
+   "planned_from": "d2ffa2fe55c32e163403f972b364793170d4620d811e1d8ffb1c880a4edf6336",
+   "wording": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "fix-wording",
+      "requirements": [],
+      "detail": "requirement 7 is broken across lines ('\" and with no trailing newline, e.g. \"Fo'...); a \\n meant as text became a real line break",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "fix-wording",
+      "requirements": [],
+      "detail": "`click.Exit` is named in the task text but is not a public name of click",
+      "evidence": ""
+     },
+     {
+      "number": 3,
+      "route": "fix-wording",
+      "requirements": [
+       7
+      ],
+      "detail": "When a MultipleParameterErrors is built directly with exactly one error, should the header read 'Found 1 problems:' (literal N problems) or the grammatical 'Found 1 problem:'? Click itself only raises it with two or more errors.",
+      "evidence": ""
+     },
+     {
+      "number": 4,
+      "route": "fix-wording",
+      "requirements": [
+       6,
+       7
+      ],
+      "detail": "What should a MultipleParameterErrors built with an empty list do: allow it with the message 'Found 0 problems:', or reject it?",
+      "evidence": ""
+     },
+     {
+      "number": 5,
+      "route": "fix-wording",
+      "requirements": [
+       6
+      ],
+      "detail": "If errors is passed as a tuple or another iterable, must .errors be converted to a new list, or may it keep the given object? And must .errors be a copy of the given list or the same list object?",
+      "evidence": ""
+     },
+     {
+      "number": 6,
+      "route": "fix-wording",
+      "requirements": [
+       6
+      ],
+      "detail": "Is the inherited UsageError.cmd attribute required to be set (ctx.command) on MultipleParameterErrors? Only .errors and .ctx are specified.",
+      "evidence": ""
+     },
+     {
+      "number": 7,
+      "route": "fix-wording",
+      "requirements": [
+       4
+      ],
+      "detail": "When a failed parameter shares its name with another parameter (feature-switch groups, flag_value options), may the other parameter still write that name into ctx.params, and does the failed one clear an existing value?",
+      "evidence": ""
+     },
+     {
+      "number": 8,
+      "route": "fix-wording",
+      "requirements": [
+       3,
+       10
+      ],
+      "detail": "Is an error from an eager parameter (is_eager=True) with an invalid value collected like any other, or raised at once because eager parameters run first?",
+      "evidence": ""
+     },
+     {
+      "number": 9,
+      "route": "fix-wording",
+      "requirements": [
+       3
+      ],
+      "detail": "Should a deprecation warning for a deprecated parameter whose value then fails still be printed when collecting errors? (Today it is printed before the conversion fails.)",
+      "evidence": ""
+     },
+     {
+      "number": 10,
+      "route": "fix-wording",
+      "requirements": [
+       12
+      ],
+      "detail": "In a chained group, are each subcommand's errors raised as soon as that subcommand's context is parsed (so later subcommands are never parsed), or could a solver parse all chained subcommands first? The text says contexts collect separately but does not mention chaining.",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R7 rewritten on one line; the separator is stated in words as one line-feed character (shown as a visible backslash-n escape), and the example is given line by line in quotes."
+     },
+     {
+      "order": 2,
+      "action": "R10: removed click.Exit; it now says 'the exception click uses to exit after --help or --version'."
+     },
+     {
+      "order": 3,
+      "action": "R7: header is literally 'Found N problems:' for every N, so one error gives 'Found 1 problems:'."
+     },
+     {
+      "order": 4,
+      "action": "R6/R7: an empty iterable is allowed; .errors is an empty list and the message is just 'Found 0 problems:'."
+     },
+     {
+      "order": 5,
+      "action": "R6: errors may be a list, tuple or any iterable; .errors is always a new list (a copy), never the given object."
+     },
+     {
+      "order": 6,
+      "action": "R6: .cmd behaves as for any click.UsageError: ctx.command when a context is given, otherwise None."
+     },
+     {
+      "order": 7,
+      "action": "R4: a failed parameter neither writes, removes nor changes the ctx.params entry for its name; an earlier value stays and another non-failing parameter of the same name may write it as today."
+     },
+     {
+      "order": 8,
+      "action": "R3: an eager parameter with an invalid value is collected like any other, in its usual first place, and processing continues (help/version exits remain uncollected per R10)."
+     },
+     {
+      "order": 9,
+      "action": "R3: the deprecation warning is still printed exactly as today, before conversion, even when the value then fails and is collected."
+     },
+     {
+      "order": 10,
+      "action": "R12: in a chained group, subcommand contexts are created one at a time as today; each subcommand's errors are raised as soon as its context is parsed, later subcommands are never parsed, and errors are never merged across subcommands."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "repair-tests",
+      "requirements": [
+       9
+      ],
+      "detail": "tests/test_task_feature.py::test_no_such_option_not_collected fails with BOTH independent keys: it likely asks for something the task text does not say",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "add-test",
+      "requirements": [
+       3,
+       4,
+       6,
+       7,
+       10,
+       12
+      ],
+      "detail": "the task text was clarified in these requirements; add tests for the newly stated behaviour (and adjust any existing test the new wording contradicts)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "test_no_such_option_not_collected: removed the assertion on the made-up text 'No such option: --bogus' (the task only says the error is exactly as today; click's real message is \"No such option '--bogus'.\"); it now compares with today's output and checks that 'No such option' and '--bogus' appear"
+     },
+     {
+      "order": 2,
+      "action": "(1) added test_message_lines_joined_by_line_feed (R7); (2) test_exit_propagates docstring no longer names click.Exit, uses ctx.exit (R10); (3) added test_message_one_error_header_literal ('Found 1 problems:', R7); (4) added test_empty_errors_allowed (R6/R7); (5) added test_errors_from_tuple_and_generator and test_errors_is_a_new_list_copy (R6); (6) added test_cmd_attribute and test_raised_error_cmd_is_command (R6); (7) added test_shared_name_failed_param_keeps_earlier_value and test_shared_name_later_good_param_writes_value (R4); (8) added test_eager_invalid_param_collected_first (R3); (9) added test_deprecation_warning_still_printed_when_collected (R3); (10) added test_chain_first_subcommand_errors_raised_later_not_parsed, test_chain_errors_not_merged_across_subcommands, test_chain_second_subcommand_errors_in_own_context (R12). No existing test contradicted the new wording."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "kind": "fix"
+  },
+  {
+   "number": 2,
+   "planned_from": "49a94c6bd394325446b23df1bb340b5cf5f86f33e83d4972e0de4c966c896a8f",
+   "wording": {
+    "orders": [],
+    "status": "skipped",
+    "changes": [],
+    "record": null
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       2
+      ],
+      "detail": "a wrong version passes every hidden test (Without collect_errors, MissingParameter errors are still deferred and collected, so later parameters/callbacks run first and two missing params give MultipleParameterErrors.)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "added test_off_missing_parameter_raised_immediately (default and explicit False) and test_off_two_missing_parameters_same_output for R2"
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "reused": false
+      }
+     ]
+    }
+   },
+   "kind": "strengthen"
+  }
+ ],
+ "undone": [
+  {
+   "round": 1,
+   "tests": [
+    "test_shared_name_failed_param_keeps_earlier_value",
+    "test_shared_name_later_good_param_writes_value"
+   ],
+   "requirements": [
+    4
+   ],
+   "why": "tests of this round failed with both independent answer keys"
+  }
+ ]
+}

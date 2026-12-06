@@ -1,0 +1,14 @@
+{
+ "role": "tester",
+ "slug": "descriptions-for-choice-values-in-help",
+ "project": "click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "inputs": {
+  "BRIEF.md": "af418bfb1251b137b57ad5290c98c9c17a8a4a9f2b7b8c877f46bddcc91f7fea",
+  "instruction.md": "f2fbe5fa95767ef0a384bbab7b3d8000f52a9dcb0c01be55f78db6832399b8d0"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ],
+ "round": 1
+}

@@ -1,0 +1,14 @@
+{
+ "role": "tester",
+ "slug": "ip-address-parameter-type",
+ "project": "click",
+ "base_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "inputs": {
+  "BRIEF.md": "385a9be69e4e514a7c5cc8f262e1afbfb4fc53b8f9bd32987d471a838f8d890d",
+  "instruction.md": "f92323fd1a248b69647a08265748015095a8a4a012b8c7f07a31124baae36375"
+ },
+ "withheld": [
+  "both answer keys (developer, alt_developer)"
+ ],
+ "round": 1
+}

@@ -1,0 +1,53 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..454eea5 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,7 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .utils import true_color_supported as true_color_supported
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/utils.py b/src/click/utils.py
+index 617ff5e..e9356ce 100644
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -378,6 +378,36 @@ def _get_text_stream(
+     return opener(encoding, errors)
+ 
+ 
++def true_color_supported(env: t.Mapping[str, str] | None = None) -> bool:
++    """Check if the terminal supports true color (24-bit).
++
++    This checks environment variables to determine if the terminal supports
++    24-bit color. It does not check if the output is actually a terminal.
++
++    :param env: Optional environment mapping to use instead of ``os.environ``.
++    :return: ``True`` if true color is supported, ``False`` otherwise.
++    """
++    if env is None:
++        env = os.environ
++
++    # NO_COLOR takes precedence
++    no_color = env.get("NO_COLOR", "")
++    if no_color.strip():
++        return False
++
++    # Check COLORTERM
++    colorterm = env.get("COLORTERM", "").strip().lower()
++    if colorterm in ("truecolor", "24bit"):
++        return True
++
++    # Check TERM
++    term = env.get("TERM", "").lower()
++    if "truecolor" in term or "24bit" in term or term.endswith("-direct"):
++        return True
++
++    return False
++
++
+ def open_file(
+     filename: str | os.PathLike[str],
+     mode: str = "r",

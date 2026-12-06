@@ -1,0 +1,176 @@
+{
+ "slug": "option-requires-options-that-must-be",
+ "rounds": [
+  {
+   "number": 1,
+   "planned_from": "0c1f113681597153c25c3ba904f44cbbdc640b3c369781e77f9967b8599f3721",
+   "wording": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "fix-wording",
+      "requirements": [
+       1
+      ],
+      "detail": "Which exception does click.Argument raise when given requires: Python's usual TypeError for an unexpected keyword, or an explicit ValueError/TypeError with a custom message? Tests accept TypeError or ValueError and check no message.",
+      "evidence": ""
+     },
+     {
+      "number": 2,
+      "route": "fix-wording",
+      "requirements": [
+       1
+      ],
+      "detail": "Are duplicate names in requires (e.g. ['cert', 'cert']) kept as given or removed? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 3,
+      "route": "fix-wording",
+      "requirements": [
+       1
+      ],
+      "detail": "What happens for a requires value of a wrong type (e.g. an int, or a list containing non-strings)? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 4,
+      "route": "fix-wording",
+      "requirements": [
+       3,
+       9
+      ],
+      "detail": "When requires names an unknown parameter and --help/--version is given (or another usage error happens first), which wins: the TypeError or the eager exit/usage error? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 5,
+      "route": "fix-wording",
+      "requirements": [
+       3
+      ],
+      "detail": "Is the unknown-name TypeError raised before or after normal parameter processing (e.g. if a conversion error also occurs)? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 6,
+      "route": "fix-wording",
+      "requirements": [
+       5,
+       6
+      ],
+      "detail": "How is a requires name treated when several parameters share the same Parameter.name (feature-switch flags), or when the required parameter has expose_value=False? Not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 7,
+      "route": "fix-wording",
+      "requirements": [
+       6
+      ],
+      "detail": "Does a default_map entry whose value is None count as present (source DEFAULT_MAP) for the required parameter? It follows click's own source rules; not tested.",
+      "evidence": ""
+     },
+     {
+      "number": 8,
+      "route": "fix-wording",
+      "requirements": [
+       3,
+       9
+      ],
+      "detail": "In a group with subcommands, is an unknown name in a subcommand option reported as TypeError only when that subcommand is parsed? Not tested beyond the direct case.",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R1: passing requires to click.Argument/click.argument raises TypeError at creation, as Python does for any unexpected keyword argument; message not checked."
+     },
+     {
+      "order": 2,
+      "action": "R1: names kept exactly as given and in order; duplicates not removed (['cert', 'cert'] gives ('cert', 'cert'))."
+     },
+     {
+      "order": 3,
+      "action": "R1: values of any other type (int, sequence with non-strings) are not supported; behaviour for them is not checked."
+     },
+     {
+      "order": 4,
+      "action": "R3: unknown-name TypeError guaranteed whenever the parse otherwise completes; when an eager exit (--help/--version) or a usage error also stops the same parse, which comes first is not checked."
+     },
+     {
+      "order": 5,
+      "action": "R3: same sentence covers conversion errors and missing parameters: ordering versus the TypeError is not checked."
+     },
+     {
+      "order": 6,
+      "action": "R6: source is exactly Context.get_parameter_source(name) after processing (also for the checked option, R5); expose_value=False treated the same (source still recorded); for parameters sharing one name, the single recorded source for that name decides; which one is named in the message is not checked."
+     },
+     {
+      "order": 7,
+      "action": "R6: a default_map entry with value None counts as present, because click records ParameterSource.DEFAULT_MAP for it today."
+     },
+     {
+      "order": 8,
+      "action": "R3 and R9: each command checks only its own options; an unknown name in a subcommand option is reported only when that subcommand's context is made, never while the group is parsed."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0
+      }
+     ]
+    }
+   },
+   "tests": {
+    "orders": [
+     {
+      "number": 1,
+      "route": "add-test",
+      "requirements": [
+       1,
+       3,
+       6,
+       9
+      ],
+      "detail": "the task text was clarified in these requirements; add tests for the newly stated behaviour (and adjust any existing test the new wording contradicts)",
+      "evidence": ""
+     }
+    ],
+    "status": "done",
+    "changes": [
+     {
+      "order": 1,
+      "action": "R1: tightened test_argument_does_not_accept_requires to TypeError only (the text now states TypeError); added test_argument_decorator_rejects_requires_at_creation (click.argument) and test_requires_keeps_duplicates_and_order. Invalid types (int, non-string items) left untested as the text says 'not checked'. R3/R9: added test_subcommand_unknown_name_only_when_subcommand_parsed and test_group_parse_without_subcommand_ignores_subcommand_options. R3 ordering against eager exits, usage, conversion and missing-parameter errors left untested ('not checked'). R6: added test_required_default_map_entry_none_satisfies, test_required_param_without_exposed_value_given_satisfies, test_required_param_without_exposed_value_missing, test_checked_option_without_exposed_value_is_checked (R5/R6), test_shared_name_feature_switch_given_satisfies and test_shared_name_feature_switch_missing (accepts either flag name, as the text leaves it unchecked)."
+     }
+    ],
+    "record": {
+     "agent": "repair",
+     "provider": "manual",
+     "model": "claude-opus-5-5-via-claude-code",
+     "accepted": true,
+     "attempts": [
+      {
+       "number": 1,
+       "problems": [],
+       "cached": false,
+       "input_tokens": 0,
+       "output_tokens": 0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

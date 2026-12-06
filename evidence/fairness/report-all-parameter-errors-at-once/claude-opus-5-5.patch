@@ -1,0 +1,110 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..4199aa2 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -34,6 +34,7 @@ from .exceptions import BadParameter as BadParameter
+ from .exceptions import ClickException as ClickException
+ from .exceptions import FileError as FileError
+ from .exceptions import MissingParameter as MissingParameter
++from .exceptions import MultipleParameterErrors as MultipleParameterErrors
+ from .exceptions import NoSuchCommand as NoSuchCommand
+ from .exceptions import NoSuchOption as NoSuchOption
+ from .exceptions import UsageError as UsageError
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..b3dbfba 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -336,6 +336,7 @@ class Context:
+     auto_envvar_prefix: str | None
+     color: bool | None
+     show_default: bool | None
++    collect_errors: bool
+     _close_callbacks: list[t.Callable[[], t.Any]]
+     _depth: int
+     _parameter_source: dict[str, ParameterSource]
+@@ -360,6 +361,7 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        collect_errors: bool | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+@@ -507,6 +509,12 @@ class Context:
+         #: Show option default values when formatting help text.
+         self.show_default = show_default
+ 
++        if collect_errors is None:
++            collect_errors = parent.collect_errors if parent is not None else False
++
++        #: Collect parameter errors and report them together.
++        self.collect_errors = bool(collect_errors)
++
+         self._close_callbacks = []
+         self._depth = 0
+         self._parameter_source = {}
+@@ -1371,8 +1379,17 @@ class Command:
+         parser = self.make_parser(ctx)
+         opts, args, param_order = parser.parse_args(args=args)
+ 
++        collect = ctx.collect_errors and not ctx.resilient_parsing
++        errors: list[BadParameter] = []
++
+         for param in iter_params_for_processing(param_order, self.get_params(ctx)):
+-            _, args = param.handle_parse_result(ctx, opts, args)
++            if collect:
++                try:
++                    _, args = param.handle_parse_result(ctx, opts, args)
++                except BadParameter as e:
++                    errors.append(e)
++            else:
++                _, args = param.handle_parse_result(ctx, opts, args)
+ 
+         # We now have all parameters' values into `ctx.params`, but the data may contain
+         # the `UNSET` sentinel.
+@@ -1384,6 +1401,13 @@ class Command:
+             if value is UNSET:
+                 ctx.params[name] = None
+ 
++        if len(errors) == 1:
++            raise errors[0]
++        elif len(errors) > 1:
++            from .exceptions import MultipleParameterErrors
++
++            raise MultipleParameterErrors(errors, ctx=ctx)
++
+         if args and not ctx.allow_extra_args and not ctx.resilient_parsing:
+             ctx.fail(
+                 ngettext(
+diff --git a/src/click/exceptions.py b/src/click/exceptions.py
+index 6272c38..8ba51e4 100644
+--- a/src/click/exceptions.py
++++ b/src/click/exceptions.py
+@@ -301,6 +301,27 @@ class NoSuchCommand(UsageError):
+         return f"{self.message} {_format_possibilities(self.possibilities)}"
+ 
+ 
++class MultipleParameterErrors(UsageError):
++    """Raised when several parameters failed while collecting errors.
++
++    :param errors: the collected :exc:`BadParameter` instances.
++    :param ctx: optionally the context that caused this error.
++    """
++
++    exit_code: t.ClassVar[int] = 2
++
++    errors: list[BadParameter]
++
++    def __init__(
++        self, errors: cabc.Iterable[BadParameter], ctx: Context | None = None
++    ) -> None:
++        errors_list = list(errors)
++        lines = [f"Found {len(errors_list)} problems:"]
++        lines.extend(f"  - {err.format_message()}" for err in errors_list)
++        super().__init__("\n".join(lines), ctx)
++        self.errors = errors_list
++
++
+ class BadOptionUsage(UsageError):
+     """Raised if an option is generally supplied but the use of the option
+     was incorrect.  This is for instance raised if the number of arguments

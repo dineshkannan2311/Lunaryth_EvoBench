@@ -1,0 +1,93 @@
+{
+ "task": "selection-menu-for-terminal",
+ "students": [
+  {
+   "model": "claude-sonnet-5-5",
+   "company": "claude",
+   "answered": true,
+   "tries": 1,
+   "problems": [],
+   "reward": 1.0,
+   "new_passed": 34,
+   "new_total": 34,
+   "failed_new": [],
+   "broken_old": [],
+   "input_tokens": 36425,
+   "output_tokens": 2121,
+   "usd": 0.09406
+  },
+  {
+   "model": "claude-opus-5-5",
+   "company": "claude",
+   "answered": true,
+   "tries": 1,
+   "problems": [],
+   "reward": 1.0,
+   "new_passed": 34,
+   "new_total": 34,
+   "failed_new": [],
+   "broken_old": [],
+   "input_tokens": 36425,
+   "output_tokens": 1826,
+   "usd": 0.18222
+  }
+ ],
+ "solve_rate": "2/2",
+ "difficulty": "easy",
+ "probes_compared": 29,
+ "fairness": 0.966,
+ "findings": [
+  {
+   "kind": "left-open",
+   "requirements": [
+    1
+   ],
+   "probe": "probe_selection_default_not_in_choices",
+   "ours": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"\\\"default must be one of the choices, got 'c'.\\\"\"}",
+   "students": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"\\\"Invalid default 'c'.\\\"\"}",
+   "who": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "kind": "left-open",
+   "requirements": [
+    1
+   ],
+   "probe": "probe_selection_default_out_of_range",
+   "ours": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"'default must be between 1 and 2, got 3.'\"}",
+   "students": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"'Invalid default 3.'\"}",
+   "who": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "kind": "left-open",
+   "requirements": [
+    1
+   ],
+   "probe": "probe_selection_default_zero",
+   "ours": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"'default must be between 1 and 2, got 0.'\"}",
+   "students": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"'Invalid default 0.'\"}",
+   "who": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "kind": "unclear-text",
+   "requirements": [
+    1
+   ],
+   "probe": "probe_selection_empty_choices",
+   "ours": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"'choices must be a non-empty sequence of strings.'\"}",
+   "students": "{\"kind\": \"value\", \"stdout\": \"\", \"value\": \"\\\"'choices' must not be empty.\\\"\"}",
+   "who": [
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+   ]
+  }
+ ]
+}

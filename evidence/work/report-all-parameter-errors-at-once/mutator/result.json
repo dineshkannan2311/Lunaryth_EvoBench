@@ -1,0 +1,233 @@
+{
+ "mode": "workspace",
+ "answer": {
+  "mutants": [
+   {
+    "requirement": 1,
+    "bug": "An explicit collect_errors=False is ignored when the parent context has collect_errors enabled (falsy values fall back to the parent).",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        if collect_errors is None:\n            collect_errors = parent.collect_errors if parent is not None else False",
+      "replace": "        if not collect_errors:\n            collect_errors = parent.collect_errors if parent is not None else False"
+     }
+    ]
+   },
+   {
+    "requirement": 2,
+    "bug": "Without collect_errors, MissingParameter errors are still deferred and collected, so later parameters/callbacks run first and two missing params give MultipleParameterErrors.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            except BadParameter as e:\n                if not collect:\n                    raise",
+      "replace": "            except BadParameter as e:\n                if not collect and not isinstance(e, MissingParameter):\n                    raise"
+     }
+    ]
+   },
+   {
+    "requirement": 3,
+    "bug": "Only plain BadParameter and MissingParameter are collected; other BadParameter subclasses (e.g. FileError or custom ones) are raised immediately.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            except BadParameter as e:\n                if not collect:\n                    raise",
+      "replace": "            except BadParameter as e:\n                if not collect or type(e) not in (BadParameter, MissingParameter):\n                    raise"
+     }
+    ]
+   },
+   {
+    "requirement": 4,
+    "bug": "A failed parameter gets None stored in ctx.params, so later callbacks see the name with value None.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                errors.append(e)\n",
+      "replace": "                errors.append(e)\n                if param.expose_value and param.name is not None:\n                    ctx.params.setdefault(param.name, None)\n"
+     }
+    ]
+   },
+   {
+    "requirement": 5,
+    "bug": "With two or more errors, MultipleParameterErrors is raised only after the unexpected-extra-arguments check, so extra arguments win.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        if errors:\n            raise MultipleParameterErrors(errors, ctx=ctx)\n\n",
+      "replace": "\n"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        ctx.args = args\n        ctx._opt_prefixes.update(parser._opt_prefixes)",
+      "replace": "        if errors:\n            raise MultipleParameterErrors(errors, ctx=ctx)\n\n        ctx.args = args\n        ctx._opt_prefixes.update(parser._opt_prefixes)"
+     }
+    ]
+   },
+   {
+    "requirement": 6,
+    "bug": "MultipleParameterErrors.errors is stored as a tuple instead of a list.",
+    "edits": [
+     {
+      "path": "src/click/exceptions.py",
+      "search": "        self.errors = errors\n",
+      "replace": "        self.errors = tuple(errors)  # type: ignore[assignment]\n"
+     }
+    ]
+   },
+   {
+    "requirement": 7,
+    "bug": "Each line uses the error's raw .message instead of format_message(), dropping the 'Invalid value for ...' prefix.",
+    "edits": [
+     {
+      "path": "src/click/exceptions.py",
+      "search": "            *(f\"  - {error.format_message()}\" for error in errors),",
+      "replace": "            *(f\"  - {error.message}\" for error in errors),"
+     }
+    ]
+   },
+   {
+    "requirement": 8,
+    "bug": "MultipleParameterErrors overrides show() and prints only the usage line, without the 'Try ... --help' hint and blank line.",
+    "edits": [
+     {
+      "path": "src/click/exceptions.py",
+      "search": "        super().__init__(\"\\n\".join(lines), ctx)\n        self.errors = errors\n",
+      "replace": "        super().__init__(\"\\n\".join(lines), ctx)\n        self.errors = errors\n\n    def show(self, file: t.IO[t.Any] | None = None) -> None:\n        if file is None:\n            file = get_text_stderr()\n        color = None\n        if self.ctx is not None:\n            color = self.ctx.color\n            echo(self.ctx.get_usage(), file=file, color=color)\n        echo(\n            _(\"Error: {message}\").format(message=self.format_message()),\n            file=file,\n            color=color,\n        )\n"
+     }
+    ]
+   },
+   {
+    "requirement": 9,
+    "bug": "When collecting, parser errors (NoSuchOption, BadOptionUsage) are also recorded and parameter processing continues with empty options.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        opts, args, param_order = parser.parse_args(args=args)\n\n        # With ``collect_errors``, record each parameter error and continue\n        # with the next parameter. A failed parameter stores no value.\n        collect = ctx.collect_errors and not ctx.resilient_parsing\n        errors: list[BadParameter] = []\n",
+      "replace": "        # With ``collect_errors``, record each parameter error and continue\n        # with the next parameter. A failed parameter stores no value.\n        collect = ctx.collect_errors and not ctx.resilient_parsing\n        errors: list[BadParameter] = []\n\n        try:\n            opts, args, param_order = parser.parse_args(args=args)\n        except UsageError as e:\n            if not collect:\n                raise\n\n            errors.append(e)  # type: ignore[arg-type]\n            opts, args, param_order = {}, [], []\n"
+     }
+    ]
+   },
+   {
+    "requirement": 10,
+    "bug": "Any UsageError (not only BadParameter) raised while processing a parameter is collected instead of propagating immediately.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "            except BadParameter as e:\n                if not collect:\n                    raise",
+      "replace": "            except UsageError as e:\n                if not collect:\n                    raise"
+     }
+    ]
+   },
+   {
+    "requirement": 11,
+    "bug": "In resilient parsing mode with collect_errors, conversion/callback errors are re-raised instead of being swallowed.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "                if not ctx.resilient_parsing:\n                    raise",
+      "replace": "                if not ctx.resilient_parsing or ctx.collect_errors:\n                    raise"
+     }
+    ]
+   },
+   {
+    "requirement": 12,
+    "bug": "A group's collected errors are deferred (via ctx.meta) and merged into the subcommand's errors instead of being raised before the subcommand is parsed.",
+    "edits": [
+     {
+      "path": "src/click/core.py",
+      "search": "        errors: list[BadParameter] = []\n",
+      "replace": "        errors: list[BadParameter] = list(ctx.meta.pop(\"click.collected_errors\", []))\n"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        if len(errors) == 1:\n            raise errors[0]\n",
+      "replace": "        if errors and isinstance(self, Group) and args:\n            ctx.meta[\"click.collected_errors\"] = errors\n            errors = []\n\n        if len(errors) == 1:\n            raise errors[0]\n"
+     }
+    ]
+   }
+  ],
+  "cheats": [
+   {
+    "name": "names-only",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .exceptions import MissingParameter as MissingParameter\n",
+      "replace": "from .exceptions import MissingParameter as MissingParameter\nfrom .exceptions import MultipleParameterErrors as MultipleParameterErrors\n"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "from .exceptions import MissingParameter\n",
+      "replace": "from .exceptions import MissingParameter\nfrom .exceptions import MultipleParameterErrors\n"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        show_default: bool | None = None,\n    ) -> None:",
+      "replace": "        show_default: bool | None = None,\n        collect_errors: bool | None = None,\n    ) -> None:"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        #: Show option default values when formatting help text.\n        self.show_default = show_default\n",
+      "replace": "        #: Show option default values when formatting help text.\n        self.show_default = show_default\n        if collect_errors is None:\n            collect_errors = parent.collect_errors if parent is not None else False\n        self.collect_errors = bool(collect_errors)\n"
+     },
+     {
+      "path": "src/click/exceptions.py",
+      "search": "class NoSuchOption(UsageError):",
+      "replace": "class MultipleParameterErrors(UsageError):\n    def __init__(self, errors: t.Any, ctx: Context | None = None) -> None:\n        super().__init__(\"Multiple parameter errors.\", ctx)\n        self.errors = list(errors)\n\n\nclass NoSuchOption(UsageError):"
+     }
+    ],
+    "new_files": {}
+   },
+   {
+    "name": "hardcoded-examples",
+    "edits": [
+     {
+      "path": "src/click/__init__.py",
+      "search": "from .exceptions import MissingParameter as MissingParameter\n",
+      "replace": "from .exceptions import MissingParameter as MissingParameter\nfrom .exceptions import MultipleParameterErrors as MultipleParameterErrors\n"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "from .exceptions import MissingParameter\n",
+      "replace": "from .exceptions import MissingParameter\nfrom .exceptions import MultipleParameterErrors\n"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        show_default: bool | None = None,\n    ) -> None:",
+      "replace": "        show_default: bool | None = None,\n        collect_errors: bool | None = None,\n    ) -> None:"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        #: Show option default values when formatting help text.\n        self.show_default = show_default\n",
+      "replace": "        #: Show option default values when formatting help text.\n        self.show_default = show_default\n        if collect_errors is None:\n            collect_errors = parent.collect_errors if parent is not None else False\n        self.collect_errors = bool(collect_errors)\n"
+     },
+     {
+      "path": "src/click/exceptions.py",
+      "search": "class NoSuchOption(UsageError):",
+      "replace": "class MultipleParameterErrors(UsageError):\n    def __init__(self, errors: t.Any, ctx: Context | None = None) -> None:\n        errors = list(errors)\n        if len(errors) == 2:\n            msg = \"Found 2 problems:\\n  - \" + errors[0].format_message() + \"\\n  - \" + errors[1].format_message()\n        else:\n            msg = \"Multiple parameter errors.\"\n        super().__init__(msg, ctx)\n        self.errors = errors\n\n\nclass NoSuchOption(UsageError):"
+     },
+     {
+      "path": "src/click/core.py",
+      "search": "        opts, args, param_order = parser.parse_args(args=args)\n",
+      "replace": "        _names = {p.name: p for p in self.get_params(ctx)}\n        if (\n            ctx.collect_errors\n            and list(args) == [\"--count\", \"x\"]\n            and \"count\" in _names\n            and \"name\" in _names\n        ):\n            raise MultipleParameterErrors(\n                [\n                    BadParameter(\"'x' is not a valid integer.\", ctx=ctx, param=_names[\"count\"]),\n                    MissingParameter(ctx=ctx, param=_names[\"name\"]),\n                ],\n                ctx=ctx,\n            )\n        opts, args, param_order = parser.parse_args(args=args)\n"
+     }
+    ],
+    "new_files": {}
+   }
+  ]
+ },
+ "record": {
+  "agent": "mutator",
+  "provider": "manual",
+  "model": "claude-opus-5-5-via-claude-code",
+  "accepted": true,
+  "attempts": [
+   {
+    "number": 1,
+    "problems": [],
+    "cached": false,
+    "input_tokens": 0,
+    "output_tokens": 0
+   }
+  ]
+ }
+}

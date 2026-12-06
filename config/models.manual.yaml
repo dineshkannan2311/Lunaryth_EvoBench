@@ -1,0 +1,24 @@
+# EvoBench X model settings: MANUAL mode (no API available).
+#
+# Every agent question is written to .cache/handoff/<id>.prompt.md and answered in
+# .cache/handoff/<id>.answer.json by Claude Opus 5.5 working inside Claude Code. The answers pass
+# the same plain-code checks as API answers and are stored in the replay cache.
+#
+# Use it with:  evobench --models config/models.manual.yaml understand
+# config/models.yaml keeps the Gemini settings for when an API is available again.
+#
+# `model` is what gets recorded and declared in the write-up, so it must say who really answered.
+
+default:
+  provider: manual
+  model: claude-opus-5-5-via-claude-code
+  temperature: 0.2
+
+agents: {}
+
+fairness_students: []
+
+limits:
+  max_steps_per_agent: 60
+  max_cost_usd_per_run: 40
+  max_repairs_per_task: 2

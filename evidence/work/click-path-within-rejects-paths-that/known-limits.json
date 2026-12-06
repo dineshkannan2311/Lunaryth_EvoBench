@@ -1,0 +1,18 @@
+[
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "With allow_dash=True and a bytes b'-' and path_type str or pathlib.Path, is the dash converted with path_type (e.g. '-' / Path('-')) as today's coerce_path_result does? Only the path_type None case is stated explicitly; not tested.",
+  "requirements": [
+   10
+  ]
+ },
+ {
+  "route": "fix-wording",
+  "source": "tester",
+  "detail": "Is a value that is the base itself followed by a dangling symlink loop (realpath cannot resolve a cycle) inside or outside? Not stated; not tested.",
+  "requirements": [
+   4
+  ]
+ }
+]
