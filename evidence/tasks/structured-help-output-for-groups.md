@@ -4,8 +4,11 @@ Task `structured-help-output-for-groups` (output-format). Every result below was
 
 | Check | Result |
 |---|---|
-| Harbor score: no change / our answer | not run |
+| Harbor score: no change / our answer | 0.0 / 1.0 |
 | Difficulty (task size, plain code) | easy: 2 of 8 points (14 rules, 1 file(s), 36 lines added, 22 secret tests) |
+| New tests passed by our answer | 22/22 |
+| Existing tests still passing | 2434/2434 |
+| `harbor lint --select ALL` | 0 problems |
 | Planted mistakes caught, one per requirement | 14/14 |
 | Automatic code changes caught (answer 1; answer 2) | 11 of 11; 13 of 13 |
 | Cheating attempts that fail | 2/2 |

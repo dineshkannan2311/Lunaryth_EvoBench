@@ -14,8 +14,8 @@
 | [Secret options that never leak their value](tasks/secret-options-that-never-leak-their.md) | 0.0 / 1.0 | 10/10 | 2/2 | medium (4/8) | 2/2 |
 | [Selection menu for the terminal](tasks/selection-menu-for-terminal.md) | 0.0 / 1.0 | 10/10 | 2/2 | medium (5/8) | 2/2 |
 | [spinner: indeterminate progress indicator](tasks/spinner-indeterminate-progress-indicator.md) | 0.0 / 1.0 | 12/12 | 2/2 | hard (6/8) | 2/2 |
-| [Structured Help Output for Groups](tasks/structured-help-output-for-groups.md) | not run | 14/14 | 2/2 | easy (2/8) | 2/2 |
-| [True color detection utility](tasks/true-color-detection-utility.md) | not run | 7/7 | 2/2 | easy (1/8) | 2/2 |
+| [Structured Help Output for Groups](tasks/structured-help-output-for-groups.md) | 0.0 / 1.0 | 14/14 | 2/2 | easy (2/8) | 2/2 |
+| [True color detection utility](tasks/true-color-detection-utility.md) | 0.0 / 1.0 | 7/7 | 2/2 | easy (1/8) | 2/2 |
 
 ## How different the tasks are
 

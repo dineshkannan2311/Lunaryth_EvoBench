@@ -2,27 +2,54 @@
 
 [![ci](https://github.com/dineshkannan2311/Lunaryth_EvoBench/actions/workflows/ci.yml/badge.svg)](https://github.com/dineshkannan2311/Lunaryth_EvoBench/actions/workflows/ci.yml)
 
-Team Lunaryth, Innodata AI Hackathon, Track 1 (Coding Task Factory).
+Team Lunaryth · Innodata AI Hackathon · Track 1: Coding Task Factory
+
+**[Video](https://drive.google.com/file/d/1EyD2cquCxqUpCMZJvGZPt7AVMdQ1oQO_/view?usp=sharing)** ·
+**[Live replay](https://dineshkannan2311.github.io/Lunaryth_EvoBench/)** ·
+**[Deck (PDF)](media/EvoBench-deck.pdf)** ·
+**[Evidence](evidence/README.md)** ·
+**[Technical write-up](TECHNICAL.md)**
 
 EvoBench reads a real Python project and produces new coding tasks for it: a feature request, a working solution, and
 hidden tests that grade any other solution. The tasks here are for [pallets/click](https://github.com/pallets/click)
 8.5.1 (commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), in Harbor 0.25 format.
 
-**See the results first:** [evidence/README.md](evidence/README.md) lists every task with its checks and links to a
-one-page proof sheet for each. **How it works, design choices, assumptions and every model and tool used:**
-[TECHNICAL.md](TECHNICAL.md). The same factory with another AI company (gpt-6.2-sol), and the variety check catching
-a copy on real data: [evidence/other-model-run](evidence/other-model-run/README.md),
-[evidence/variety-check-example.md](evidence/variety-check-example.md).
+![The EvoBench live page replaying a real run](media/live-page.png)
+*The live page replaying a real run: progress (left), what the AI is doing in plain words (middle), and the
+architecture acting it out (right).*
 
-## At a glance
+**Contents:** [Results](#results) · [What makes it different](#what-makes-it-different) ·
+[Check one task in 3 minutes](#check-one-task-in-3-minutes) · [Check every task](#check-every-task-no-ai-no-keys) ·
+[How a task is made](#how-a-task-is-made) · [Watch it](#watch-it) · [Run the factory](#run-the-factory-on-a-project) ·
+[Cost](#cost) · [Where things are](#where-things-are) · [Models and tools](#ai-models-and-tools-used) ·
+[Known limits](#known-limits)
 
-- **12 tasks for click 8.5.1.** Each scores 0.0 untouched and 1.0 with its reference answer in Harbor 0.25.0, and keeps all 2,434 existing click tests passing.
-- **132 of 132 planted mistakes caught**, and every cheating attempt fails.
-- **Two answers written blind** (neither saw the tests) agree on 387 of 387 inputs.
-- **Difficulty measured from each task**, not guessed: 2 easy, 7 medium, 3 hard. No two tasks are alike.
+## Results
+
+| 12 tasks | 0.0 → 1.0 | 132 / 132 | 387 / 387 | 0 |
+|:---:|:---:|:---:|:---:|:---:|
+| for click 8.5.1 | Harbor 0.25.0, every task | planted mistakes caught | inputs where both blind answers agree | of 2,434 old click tests broken |
+
+- **Difficulty measured from each task**, not guessed: 2 easy, 7 medium, 3 hard. No two tasks are alike, and every
+  cheating attempt fails.
 - **One task (the spinner) was made end to end in one run**, with no hand edits.
 
-Proof for every task: [evidence/README.md](evidence/README.md). How it works: [TECHNICAL.md](TECHNICAL.md). Watch a real run: [the replay](https://dineshkannan2311.github.io/Lunaryth_EvoBench/).
+Every task has a one-page proof sheet: [evidence/README.md](evidence/README.md). The same factory with another AI
+company (gpt-6.2-sol), and the variety check catching a copy on real data:
+[evidence/other-model-run](evidence/other-model-run/README.md),
+[evidence/variety-check-example.md](evidence/variety-check-example.md).
+
+## What makes it different
+
+- **Two blind answers, compared on the same inputs.** Two answers are written without seeing the tests. Both must
+  pass, and the same inputs run through both; any difference points to unclear wording or a missing test.
+- **Plain code makes every pass or fail decision.** AI invents, writes and repairs. It never judges.
+- **Two ways to run.** With AI keys through the API, or inside Claude Code with no keys at all. The checks and the
+  evidence are the same in both.
+- **Self-correcting AI, kept cheap.** Plain code checks every AI answer and sends a refused one back with the exact
+  problems. Prompt caching bills the repeated text at 5% of the normal price, so retries cost little.
+- **A variety check by meaning.** Embeddings compare every new idea with the earlier tasks. It caught a real copy made
+  by another AI company ([example](evidence/variety-check-example.md)).
 
 ## Check one task in 3 minutes
 
@@ -34,7 +61,7 @@ harbor run -p tasks/spinner-indeterminate-progress-indicator -a nop    -k 1 -o j
 harbor run -p tasks/spinner-indeterminate-progress-indicator -a oracle -k 1 -o jobs/oracle --no-delete -y   # must be 1.0
 ```
 
-## Check the tasks yourself (no AI, no keys)
+## Check every task (no AI, no keys)
 
 You need Docker and Python 3.11 or newer. Allow about 2 minutes per task.
 
@@ -75,17 +102,18 @@ flowchart LR
     M -->|all noticed| P[Pack and seal]
 ```
 
-- **Blind roles.** The AIs that write the answers never see the tests. The AI that writes the tests never sees an answer.
+- **Blind roles.** The AIs that write the answers never see the tests. The AI that writes the tests never sees an
+  answer.
 - **Two answers.** Both must pass the hidden tests and keep click's existing tests passing. The same inputs run through
   both, and any difference points to unclear wording or a missing test.
-- **Planted mistakes.** One realistic mistake per requirement, automatic code changes, and two cheating attempts. The tests
-  must notice them, or they are made stronger.
-- **Repairs that cannot run away.** Fixed rules decide whether the text or the tests are at fault. If a repair adds a rule
-  that neither answer follows, plain code takes it back.
-- **Outside students.** AI models that had no part in making a task solve it from its text alone. This shows whether the
-  text is fair and how hard the task is.
-- **Safe grading.** Solutions are graded in a fresh container with no internet. Only the solver's `src` folder is carried
-  over, so editing the tests does not help.
+- **Planted mistakes.** One realistic mistake per requirement, automatic code changes, and two cheating attempts. The
+  tests must notice them, or they are made stronger.
+- **Repairs that cannot run away.** Fixed rules decide whether the text or the tests are at fault. If a repair adds a
+  rule that neither answer follows, plain code takes it back.
+- **Outside students.** AI models that had no part in making a task solve it from its text alone. This shows whether
+  the text is fair and how hard the task is.
+- **Safe grading.** Solutions are graded in a fresh container with no internet. Only the solver's `src` folder is
+  carried over, so editing the tests does not help.
 
 ## Watch it
 
@@ -93,11 +121,11 @@ flowchart LR
 python scripts/live.py              # then open http://127.0.0.1:8766
 ```
 
-Three parts: the tasks of a run and every finished task with its proof (left), what the factory is doing in plain words
-(middle), and a 3D arena where cute planet toys act out the architecture as it runs (right). It replays any recorded run,
-and without one it shows a guided tour that is clearly marked as an example. One page does everything: **New run**
-(top right) starts a run in its own window (the money question is asked there) and the page then follows that run
-live. If a browser cannot show 3D, the left and middle parts still work and the right side says why.
+Three parts: the tasks of a run and every finished task with its proof (left), what the factory is doing in plain
+words (middle), and a 3D arena where cute planet toys act out the architecture as it runs (right). It replays any
+recorded run, and without one it shows a guided tour that is clearly marked as an example. One page does everything:
+**New run** (top right) starts a run in its own window (the money question is asked there) and the page then follows
+that run live. If a browser cannot show 3D, the left and middle parts still work and the right side says why.
 
 ## Run the factory on a project
 
@@ -125,6 +153,12 @@ see the tests and the test writer never sees an answer. Then it runs the same co
 packed. `python scripts/claude_code_pending.py` lists what is waiting at any time. Most tasks in this repository were
 built this way; each proof sheet names the model.
 
+## Cost
+
+Measured on our real runs with Claude Sonnet 5.5: about **$1.68** for a whole new click task once the project has been
+read (reading click the first time cost $3.14, paid once). Checking a task with two outside AI models costs about
+$0.30. Replaying a run from the saved answers costs **$0** and needs no key.
+
 ## Where things are
 
 | Folder | Contents |
@@ -134,6 +168,7 @@ built this way; each proof sheet names the model.
 | `evobench/` | The factory, one folder per station (`m1_` to `m6_`) |
 | `config/` | AI and project settings |
 | `tests/` | The factory's own unit tests |
+| `media/` | The deck (PDF) and the screenshot above |
 
 ## AI models and tools used
 
@@ -141,8 +176,8 @@ Each proof sheet names the models behind that task.
 
 | Used for | Models and tools |
 |---|---|
-| Writing answers, tests and planted mistakes | DeepSeek-V4-Pro, gpt-5, Claude Opus 5.5 (through Claude Code) |
-| Repairs | gpt-5, Claude Opus 5.5 (through Claude Code) |
+| Writing answers, tests and planted mistakes | DeepSeek-V4-Pro, gpt-5, Claude Sonnet 5.5 (API), Claude Opus 5.5 (through Claude Code) |
+| Repairs | gpt-5, Claude Sonnet 5.5 (API), Claude Opus 5.5 (through Claude Code) |
 | Outside students | Claude Sonnet 5.5, Claude Opus 5.5 (Nemotron 3 Ultra once, on 4 Dec) |
 | Searching code by meaning | text-embedding-3-large |
 | Building the factory | Claude Code |
@@ -151,7 +186,9 @@ Each proof sheet names the models behind that task.
 
 ## Known limits
 
-- **Top models solve most tasks.** Claude Sonnet 5.5 and Claude Opus 5.5 each solved 11 of the 12 from the text alone. The tasks are sound, but they do not yet separate the strongest models.
-- **One AI company per task.** The two answers of a task usually come from the same company, and so do the outside students, so a blind spot they share could go unnoticed.
+- **Top models solve most tasks.** Claude Sonnet 5.5 and Claude Opus 5.5 each solved 11 of the 12 from the text
+  alone. The tasks are sound, but they do not yet separate the strongest models.
+- **One AI company per task.** The two answers of a task usually come from the same company, and so do the outside
+  students, so a blind spot they share could go unnoticed.
 
 The full list, including every manual step, is in [TECHNICAL.md](TECHNICAL.md), section 8.

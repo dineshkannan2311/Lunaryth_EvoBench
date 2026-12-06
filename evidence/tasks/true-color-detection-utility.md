@@ -4,8 +4,11 @@ Task `true-color-detection-utility` (configuration). Every result below was meas
 
 | Check | Result |
 |---|---|
-| Harbor score: no change / our answer | not run |
+| Harbor score: no change / our answer | 0.0 / 1.0 |
 | Difficulty (task size, plain code) | easy: 1 of 8 points (7 rules, 2 file(s), 30 lines added, 11 secret tests) |
+| New tests passed by our answer | 11/11 |
+| Existing tests still passing | 2434/2434 |
+| `harbor lint --select ALL` | 0 problems |
 | Planted mistakes caught, one per requirement | 7/7 |
 | Automatic code changes caught (answer 1; answer 2) | 12 of 12; 13 of 13 |
 | Cheating attempts that fail | 2/2 |
